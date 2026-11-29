@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مصمم المخطط التقريبي للبيت - نموذج أولي</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#f3f1ec;color:#222}
+header{background:#264653;color:#fff;padding:12px 20px}header h1{margin:0;font-size:20px}header small{opacity:.8}
+main{display:flex;gap:16px;padding:16px;flex-wrap:wrap}
+.panel{background:#fff;border-radius:10px;padding:14px;width:380px;box-shadow:0 1px 4px #0002}
+.out{flex:1;min-width:480px}
+label{display:block;font-size:13px;margin:8px 0 2px;color:#444}
+input,select{width:100%;padding:6px;border:1px solid #bbb;border-radius:6px;font-size:14px}
+.row{display:flex;gap:8px}.row>div{flex:1}
+h3{margin:14px 0 4px;font-size:15px;border-bottom:1px solid #ddd;padding-bottom:3px}
+table{width:100%;border-collapse:collapse}td{padding:2px}td input{padding:4px}
+button{background:#2a9d8f;color:#fff;border:0;border-radius:6px;padding:8px 14px;font-size:14px;cursor:pointer;margin-top:10px}
+button.s{background:#888;padding:4px 8px;margin:0}
+.warn{background:#fff3cd;border:1px solid #e0c060;border-radius:6px;padding:6px 10px;margin:6px 0;font-size:13px}
+.card{background:#fff;border-radius:10px;padding:12px;margin-bottom:14px;box-shadow:0 1px 4px #0002}
+.card h2{margin:0 0 6px;font-size:16px}.sum{font-size:13px;color:#444}
+svg{max-width:100%;height:auto;background:#fafafa;border:1px solid #ddd}
+.tb{width:100%;font-size:12px;margin-top:6px}.tb td,.tb th{border:1px solid #ddd;padding:2px 5px;text-align:center}.tb th{background:#f1f6f5}.bad{color:#b00020;font-weight:bold}.ok{color:#2a7}.chk{display:flex;gap:6px;align-items:center;font-size:13px;margin-top:6px}.chk input{width:auto}
+.panel select.pos{font-size:10px;padding:4px 0;width:100%}.panel table td:first-child{min-width:110px}.fb{background:#f1f6f5;border:1px solid #dde;border-radius:6px;padding:4px 8px;margin:4px 0;font-size:12px;color:#234}.note{font-size:12px;color:#666;margin-top:10px}
+.panel table input[type=number]{padding:6px 0;text-align:center;min-width:0}.panel table select{padding:6px 1px;font-size:12px}.panel table td{padding:2px 1px}.ar2{font-size:13px;text-align:center;color:#555}
+</style></head><body>
+<header><h1>مصمم المخطط التقريبي للبيت</h1><small>نموذج أولي 0.11: مخطط ثنائي الأبعاد تقريبي للفكرة الأولية فقط، وليس مخططًا هندسيًا معتمدًا</small></header>
+<main>
+<div class="panel">
+<h3>الأرض</h3>
+<div class="row"><div><label>مساحة الأرض (م²)</label><input id="plot" type="number" value="400"></div>
+<div><label>عرض الأرض (م) اختياري</label><input id="plotW" type="number" placeholder="مثلا 20"></div></div>
+<div class="row"><div><label>الارتداد عن الحدود (م)</label><input id="setback" type="number" value="2" step="0.5"></div>
+<div><label>أقصى نسبة بناء %</label><input id="cov" type="number" value="60"></div></div>
+<h3>المبنى</h3>
+<div class="chk"><input type="checkbox" id="tw" onchange="go()"><span>فيلا توأم (فيلتان ملتصقتان بجدار مشترك). مساحة وعرض الأرض = للفيلتين معًا</span></div>
+<div class="row"><div><label>عدد الأدوار</label><input id="floors" type="number" min="1" max="4" value="2"></div>
+<div><label>دور سطح (روف)</label><select id="roof"><option value="1">نعم، مفتوح</option><option value="2">نعم، مبني 60%</option><option value="0">لا</option></select></div></div>
+<h3>محتوى كل دور (ملخص)</h3><div id="fsum" class="note">اضغط "ارسم المخطط" ليظهر ما يحتويه كل دور.</div>
+<label>الشكل المطلوب</label>
+<select id="shape"><option value="rect">مستطيل</option><option value="square">مربع</option><option value="U" selected>U</option><option value="E">E</option></select>
+<label>جهة الشارع (واجهة المبنى)</label><select id="st"><option value="S">جنوب</option><option value="N">شمال</option><option value="E">شرق</option><option value="W">غرب</option></select>
+<h3>الدور الأرضي: اختيار الغرف</h3>
+<label>الاسم، العدد، العرض، الطول (م)، المكان. المساحة تُحسب تلقائيًا</label>
+<table id="rooms0"></table>
+<button class="s" onclick="addRow('',1,3,4,'','0')">+ غرفة</button> <button class="s" onclick="addRow('كراج',1,4,5.5,'','0')">+ كراج</button> <button class="s" onclick="addRow('حديقة داخلية',1,8,8,'','0')">+ حديقة داخلية</button>
+<h3>الدور الأول: اختيار الغرف</h3>
+<table id="rooms1"></table>
+<button class="s" onclick="addRow('',1,3,4,'','1')">+ غرفة</button>
+<h3>الروف: اختيار الغرف</h3>
+<table id="rooms2"></table>
+<button class="s" onclick="addRow('',1,3,4,'','R')">+ غرفة</button>
+<div class="chk"><input type="checkbox" id="pgr" onchange="go()"><span>أريد برجولة فوق الروف</span></div>
+<div class="note">غرف الروف تُرسم داخل كتلة تغطي حوالي 60% من السطح، والباقي سطح مفتوح.</div>
+<h3>المساحة الخارجية</h3>
+<label>الاسم، العدد (عدد السيارات للموقف)، العرض، الطول (م)، المكان في الأرض</label>
+<table id="rooms3"></table>
+<button class="s" onclick="addRow('مسبح',1,4,8,'K','O')">+ مسبح</button> <button class="s" onclick="addRow('موقف سيارات',1,2.7,5.5,'F','O')">+ موقف سيارات</button> <button class="s" onclick="addRow('برجولة',1,4,4,'K','O')">+ برجولة</button> <button class="s" onclick="addRow('منطقة شواء',1,3,3,'K','O')">+ شواء</button> <button class="s" onclick="addRow('حديقة',1,6,4,'K','O')">+ حديقة</button>
+<div class="chk"><input type="checkbox" id="dw" checked onchange="go()"><span>إظهار الأبواب والنوافذ</span></div><div class="chk"><input type="checkbox" id="mn" checked onchange="go()"><span>مداخل منفصلة (رجال / نساء / عائلة)</span></div><div class="chk"><input type="checkbox" id="fu" checked onchange="go()"><span>رسم الأثاث والتجهيزات</span></div><div class="chk"><input type="checkbox" id="cl" onchange="go()"><span>تلوين الغرف</span></div><div class="chk"><input type="checkbox" id="lg" checked onchange="go()"><span>إظهار المساحة المدخلة بجانب المرسومة</span></div>
+<button onclick="go()">ارسم المخطط</button> <button class="s" onclick="dl()">تنزيل SVG</button>
+<div class="note">الدرج: أمام = عند المدخل، يمين/يسار = بجانب الصالة، خلف = خلف. حمام المجلس: المكان = جهته من المجلس. الصالة: خلف = الصالة في الخلف. الأسماء تحدد النوع: "نوم" غرفة نوم، "مجلس" و"معيشة" و"صالة" أدوار الاستقبال تنزل للدور الأرضي.</div>
+</div>
+<div class="out" id="out"></div>
+</main>
+<script>
+window.addEventListener('load',()=>{document.querySelector('.panel').addEventListener('change',()=>go())});
+const $=id=>document.getElementById(id);
+function ra(e){const tr=e.closest('tr'),i=tr.querySelectorAll('input');tr.querySelector('.ar2').textContent=(+i[2].value*+i[3].value).toFixed(1).replace(/\.0$/,'')}
+function addRow(n,c,w,l,pos,flr){const tb=$({'0':'rooms0','1':'rooms1','R':'rooms2','O':'rooms3'}[flr]||'rooms0');const t=document.createElement('tr');t.dataset.fl=(flr=='O'?'':flr||'0');const o=[['','تلقائي'],['R','يمين'],['L','يسار'],['F','أمام'],['K','خلف']].map(x=>`<option value="${x[0]}"${x[0]==(pos||'')?' selected':''}>${x[1]}</option>`).join('');t.innerHTML=`<td><input value="${n}" placeholder="الاسم"></td><td style="width:44px"><input type="number" value="${c}"></td><td style="width:68px"><input type="number" step="0.1" placeholder="العرض" title="العرض (م)" value="${w}" oninput="ra(this)"></td><td style="width:68px"><input type="number" step="0.1" placeholder="الطول" title="الطول (م)" value="${l}" oninput="ra(this)"></td><td style="width:44px" class="ar2" title="المساحة م²">${(w*l).toFixed(1).replace(/\.0$/,'')}</td><td style="width:62px"><select class="pos" title="المكان">${o}</select></td><td style="width:30px"><button class="s" onclick="this.closest('tr').remove()">×</button></td>`;tb.appendChild(t)}
+const allRows=()=>['rooms0','rooms1','rooms2'].flatMap(k=>[...$(k).rows]);
+[['صالة معيشة',1,5,6,'','0'],['مجلس رجال',1,4,7,'','0'],['مجلس نساء',1,4,5.5,'','0'],['غرفة طعام',1,4,4,'','0'],['مطبخ',1,4,4,'','0'],['غرفة خادمة',1,3,3,'','0'],['مفاصل',1,2,3,'','0'],['مخزن',1,2,2.5,'','0'],['نوم ضيوف',1,4,4,'','0'],['حمام المجلس',1,2,2.5,'','0'],['درج',1,2.5,4,'','0'],['غرفة نوم رئيسية',1,4.5,5,'','1'],['غرفة نوم',3,3.5,4.3,'','1'],['غرفة ملابس',1,2,3,'','1'],['حمام',4,2,2.5,'','1'],['موقف سيارات',2,2.7,5.5,'F','O'],['حديقة',1,5,3,'K','O']].forEach(r=>addRow(...r));
+const COL={hall:'#e6f4ea',lobby:'#fdf3d7',wash:'#dff0ff',dist:'#f5f5dc',dress:'#f3e5f5',store:'#e8e8e8',office:'#e3f2fd',wmajlis:'#f8dce6',bed:'#cfe8ef',bath:'#bde0fe',kitchen:'#ffe5b4',living:'#d8f3dc',majlis:'#f1dcc5',dining:'#fde2e4',stairs:'#ddd',garage:'#e3e6e8',garden:'#cfe8b8',other:'#eee',maid:'#e8dff5',corr:'#f7f3e8'};
+const LIM={hall:[1.9,3.5,0],lobby:[1.8,1.8,0],wash:[2,1.5,3],dist:[2.5,1.2,0],dress:[2,1.5,0],store:[2,1.5,0],office:[1.7,2.8,9],wmajlis:[2,3,12],bath:[2,1.5,3],bed:[1.7,2.8,9],kitchen:[2,2.2,6],living:[2,3,12],majlis:[2,3,12],dining:[1.8,2.8,9],maid:[1.8,2.4,7],stairs:[1.7,1.2,0],garage:[2.2,2.6,0],garden:[4,1.2,0],other:[2.2,1.5,0]};
+const CW=1.2;
+function typeOf(n){n=n.trim();if(/كراج|جراج|مرآب|موقف سيار/.test(n))return'garage';if(/حديقة|حوش/.test(n))return'garden';if(/حمام|مرحاض|دورة/.test(n))return'bath';if(/مطبخ/.test(n))return'kitchen';if(/مفاصل/.test(n))return'wash';if(/موزع/.test(n))return'dist';if(/ملابس/.test(n))return'dress';if(/مخزن|مستودع/.test(n))return'store';if(/مكتب/.test(n))return'office';if(/نساء|حريم/.test(n))return'wmajlis';if(/مجلس|ضيافة|صالون/.test(n))return'majlis';if(/مدخل/.test(n))return'lobby';if(/معيشة|صالة|جلوس/.test(n))return'living';if(/طعام/.test(n))return'dining';if(/خادم|سائق/.test(n))return'maid';if(/نوم/.test(n))return'bed';return'other'}
+// shape -> room rects and corridor rects for footprint F
+function shapeGeo(shape,F){let W,D,rooms=[],corr=[];
+ if(shape=='square'||shape=='rect'){W=shape=='square'?Math.sqrt(F):Math.sqrt(F*1.5);D=F/W;
+  if(W>=D){const h=(D-CW)/2;rooms=[[0,0,W,h],[0,h+CW,W,h]];corr=[[0,h,W,CW]]}else{const w=(W-CW)/2;rooms=[[0,0,w,D],[w+CW,0,w,D]];corr=[[w,0,CW,D]]}}
+ else if(shape=='U'){W=Math.sqrt(F/.75);D=.9*W;const a=W*.36,nd=D*.45;
+  rooms=[[0,0,a-CW,D],[W-a+CW,0,a-CW,D],[a,nd+CW,W-2*a,D-nd-CW]];corr=[[a-CW,0,CW,D],[W-a,0,CW,D],[a,nd,W-2*a,CW]]}
+ else{W=Math.sqrt(F/.8);D=.8*W;const sw=W*.28,h=D*.24;
+  rooms=[[0,0,sw-CW,D]];corr=[[sw-CW,0,CW,D]];for(const y of [0,D*.38,D*.76]){corr.push([sw,y,CW,h]);rooms.push([sw+CW,y,W-sw-CW,h])}}
+ return{W,D,rooms,corr}}
+function cost(r){const[ma,mw]=LIM[r.type];const a=Math.max(r.w,r.h)/Math.min(r.w,r.h),m=Math.min(r.w,r.h);return Math.pow(Math.max(0,a-ma),2)*10+Math.pow(Math.max(0,mw-m),2)*10+.05*a}
+function leafUnit(it,x,y,w,h){const A=it.a,B=it.b,tb=B.area/it.area;let best=null;const pf=it.pref||'';
+ for(const side of ['l','r','t','b']){let bw,bh,rb,ra;
+  if(side=='l'||side=='r'){bw=Math.max(tb*w,1.6,h/1.95);if(bw>w*.5)continue;rb={x:side=='l'?x:x+w-bw,y,w:bw,h};ra={x:side=='l'?x+bw:x,y,w:w-bw,h}}
+  else{bh=Math.max(tb*h,1.6,w/1.95);if(bh>h*.5)continue;rb={x,y:side=='t'?y:y+h-bh,w,h:bh};ra={x,y:side=='t'?y+bh:y,w,h:h-bh}}
+  const A2={...A,...ra,partner:B.id},B2={...B,...rb,partner:A.id};const c=cost(A2)+cost(B2)-(pf==side?60:0);if(!best||c<best.c)best={o:[A2,B2],c}}
+ if(!best){const A2={...A,x,y,w:w*(1-tb),h,partner:B.id},B2={...B,x:x+w*(1-tb),y,w:w*tb,h,partner:A.id};best={o:[A2,B2],c:cost(A2)+cost(B2)+20}}
+ return best}
+function pack(items,x,y,w,h){const n=items.length;if(!n)return{o:[],c:0};
+ if(n==1){if(items[0].unit)return leafUnit(items[0],x,y,w,h);const r={...items[0],x,y,w,h};return{o:[r],c:cost(r)}}
+ items=[...items].sort((a,b)=>b.area-a.area);const tot=items.reduce((s,i)=>s+i.area,0);
+ const cands=new Map();let g1=[],s=0;for(const it of items){if(s+it.area/2<=tot/2||!g1.length){g1.push(it);s+=it.area}}
+ if(g1.length==n)g1.pop();cands.set(g1.length+':'+g1.map(i=>i.id).join(),g1);
+ for(const k of [Math.floor(n/2),Math.ceil(n/2),1]){if(k>=1&&k<n){const g=items.slice(0,k);cands.set(k+':'+g.map(i=>i.id).join(),g)}}
+ let best=null;
+ for(const g of cands.values()){const g2=items.filter(i=>!g.includes(i));const f=g.reduce((s,i)=>s+i.area,0)/tot;
+  for(const v of [0,1]){let A,B;if(v==0){A=pack(g,x,y,w*f,h);B=pack(g2,x+w*f,y,w*(1-f),h)}else{A=pack(g,x,y,w,h*f);B=pack(g2,x,y+h*f,w,h*(1-f))}
+   const c=A.c+B.c;if(!best||c<best.c)best={o:A.o.concat(B.o),c}}}
+ return best}
+function stackFront(units,x,y,w,h){// first unit (front) sits at bottom of the strip, rest packed above
+ if(!units.length||w<=0||h<=0)return[];const tot=units.reduce((s,i)=>s+i.area,0);const f=units[0];
+ if(units.length==1)return pack([f],x,y,w,h).o;
+ const hf=h*f.area/tot;const o=pack([f],x,y+h-hf,w,hf).o;return o.concat(pack(units.slice(1),x,y,w,h-hf).o)}
+function layout(){
+ const P=+$('plot').value,F=Math.max(1,Math.min(4,Math.round(+$('floors').value)||1)),hasRR=[...$('rooms2').rows].some(tr=>{const i=tr.querySelectorAll('input');return +i[1].value>0&&+i[2].value*+i[3].value>0}),pgr=$('pgr').checked,roof=$('roof').value!='0'||hasRR||pgr,roofB=$('roof').value=='2'||hasRR,shape=$('shape').value;
+ const warns=[];let items=[],id=0;
+ let stairsRow=null,mbRow=null;
+ for(const tr of allRows()){const i=tr.querySelectorAll('input');const n=i[0].value||'غرفة',c=+i[1].value,rw=+i[2].value,rl=+i[3].value,a=Math.round(rw*rl*10)/10;if(/^\s*(ال)?درج/.test(n)){if(c>0)stairsRow={pos:tr.querySelector('select.pos').value};continue}if(/حمام\s*(ال)?(مجلس|ضيوف)/.test(n)){if(c>0&&a>0)mbRow={area:a,pos:tr.querySelector('select.pos').value};continue}for(let k=1;k<=c;k++)items.push({id:id++,fl:tr.dataset.fl,pos:tr.querySelector('select.pos').value,name:c>1?n+' '+k:n,area:a,req:rw+'×'+rl,type:typeOf(n)})}
+ items=items.filter(i=>i.area>0);
+ for(const it of items){const m=LIM[it.type]&&LIM[it.type][2];if(m&&it.area<m)warns.push(`"${it.name}": المساحة ${it.area} م² صغيرة، الأفضل ${m} م² أو أكثر.`)}
+ // hall = biggest living room, else auto
+ const livs=items.filter(i=>i.type=='living').sort((a,b)=>b.area-a.area);let hallItem=livs[0];
+ if(hallItem){hallItem.type='hall';items=items.filter(i=>i!==hallItem)}else{hallItem={id:id++,name:'صالة معيشة',area:Math.max(16,items.reduce((s,i)=>s+i.area,0)*.12),type:'hall'}}
+ let lobbyG=items.find(i=>i.type=='lobby');if(lobbyG)items=items.filter(i=>i!==lobbyG);else lobbyG={id:id++,name:'صالة مدخل',area:9,type:'lobby'};
+ const baths=items.filter(i=>i.type=='bath'),isGuestBed=i=>i.type=='bed'&&/ضيوف/.test(i.name);
+ const beds=items.filter(i=>i.type=='bed').sort((a,b)=>(isGuestBed(a)-isGuestBed(b))||b.area-a.area),majl=items.find(i=>i.type=='majlis');
+ const part=new Map();let freeB=[...baths];
+ if(majl&&mbRow){part.set(majl.id,{id:id++,name:'حمام ضيوف',area:mbRow.area,type:'bath'})}else if(majl&&freeB.length>=2){const g=freeB.pop();g.name='حمام ضيوف';part.set(majl.id,g)}
+ for(const bd of beds){if(freeB.length)part.set(bd.id,freeB.shift())}
+ const used=new Set([...part.values()].map(b=>b.id));
+ const mkUnit=it=>{const b=part.get(it.id);if(!b)return it;return{id:id++,unit:true,area:it.area+b.area,a:it,b,type:'unit',name:it.name,pref:it.type=='majlis'?({F:'b',K:'t',R:'r',L:'l'}[mbRow&&mbRow.pos]||''):''}};
+ const ut=u=>u.unit?u.a.type:u.type;
+ const sum=a=>a.reduce((s,i)=>s+i.area,0);
+ const fl=Array.from({length:F},()=>[]);
+ const gp=['garage','garden','majlis','wmajlis','living','dining','kitchen','maid','wash','store','office'];const rest=[];
+ const roofItems=[];const fwarn=[];
+ for(const it of items){if(used.has(it.id))continue;const u=mkUnit(it);if(it.fl=='R'){roofItems.push(it);continue}if(it.fl!==''&&it.fl!=null){const n=+it.fl;if(n<F){fl[n].push(u);continue}fwarn.push(it.name)}if(F==1||gp.includes(it.type)||isGuestBed(it))fl[0].push(u);else rest.push(u)}
+ if(F>1&&!majl){const b=rest.findIndex(i=>i.type=='bath');if(b>=0)fl[0].push(rest.splice(b,1)[0])}
+ rest.sort((a,b)=>b.area-a.area);
+ for(const it of rest){let k=0;for(let j=1;j<F;j++)if(sum(fl[j])<sum(fl[k]))k=j;fl[k].push(it)}
+ const needStairs=F>1||roof;
+ const hallUp=Math.max(12,hallItem.area*.5);
+ const halls=fl.map((_,i)=>i==0?hallItem:{id:id++,name:'صالة جلوس',area:hallUp,type:'hall'});
+ fl.forEach((u,i)=>{u.push(i==0?lobbyG:{id:id++,name:'موزع',area:8,type:'lobby'});if(needStairs)u.push({id:id++,name:'درج',area:10,type:'stairs'})});
+ // ---- regions
+ const pwIn=+$('plotW').value||0,narrow=!$('tw').checked&&pwIn>0&&(P/pwIn)/pwIn>=1.8;
+ const isU=shape=='U'&&!narrow,isE=shape=='E'&&!narrow;const stRaw=stairsRow?({F:'ent',K:'back',R:'hall',L:'hall'}[stairsRow.pos]||'ent'):'ent';const hlp=(isU||isE)?'mid':((hallItem.pos=='K')?'back':'mid');const stp=narrow?(stRaw=='back'?'back':'hall'):((isU||isE)?'ent':stRaw);const stripSt=stp!='ent';
+ if((isU||isE)&&(hallItem.pos=='K'||stRaw!='ent'))warns.push('موقع الصالة والدرج المختار يعمل مع المستطيل والمربع والأرض الضيقة فقط، وتم إهماله في U وE.');const _mj=items.find(i=>i.type=='majlis'&&'RLF'.includes(i.pos||'-')),mjp=_mj?({R:'R',L:'L',F:'B'}[_mj.pos]):'L',SW=2.6,hasG=items.some(i=>i.type=='garage');
+ if(narrow&&items.some(i=>i.pos=='R'||i.pos=='L'))warns.push('في وضع الأرض الضيقة لا يوجد يمين ويسار للغرف، فتم إهمال هذين الخيارين (يعمل أمام وخلف فقط).');
+ if(narrow)warns.push('وضع الأرض الضيقة: عرض الأرض '+pwIn.toFixed(1)+' م ونسبتها للعمق '+((P/pwIn)/pwIn).toFixed(1)+'، فالتصميم عمود واحد (الشكل المختار يُهمل): كراج ومدخل ومجلس في الأمام، الصالة والدرج في الوسط، والنوم والخدمات في الخلف.');
+ const regs=fl.map((units,fi)=>{const g={L:[],R:[],T:[],B:[]};
+  const ord={majlis:0,wash:1,office:2,bed:3,other:4};
+  for(const u of units){const t=ut(u);
+   if(stripSt&&t=='stairs')continue;
+   if(narrow){if(t=='lobby'||(fi==0&&(t=='garage'||t=='majlis'||t=='wmajlis')))g.B.push(u);else g.T.push(u);continue}
+   const pp=(u.unit?u.a:u).pos,pk=pp?({R:'R',L:'L',F:'B',K:'T'}[pp]):null;
+   if(pk&&fi==0&&t!='lobby'&&t!='stairs'&&!(narrow&&(pk=='R'||pk=='L'))&&!(t=='hall')){g[pk].push(u);continue}
+   const ms=mjp=='B'?'B':mjp,fs=mjp=='R'?'L':'R',ws=mjp=='B'?'L':mjp;
+   if(fi==0&&t=='majlis')g[ms].push(u);
+   else if(fi==0&&(t=='wash'||t=='office'||(t=='bed'&&isGuestBed(u.unit?u.a:u))))g[ws].push(u);
+   else if(fi==0&&(t=='wmajlis'||t=='dining'||t=='kitchen'||t=='store'||t=='maid'))g[fs].push(u);
+   else if(t=='lobby'||t=='stairs'||t=='garage')g.B.push(u);
+   else g.T.push(u)}
+  const rk={majlis:0,wash:1,office:2,bed:3,other:4,unit:0};
+  const ck={majlis:0,wmajlis:0,wash:1,dining:1,office:2,kitchen:2,bed:3,store:3,maid:4,other:4,unit:0};g.L.sort((a,b)=>(ck[ut(a)]??5)-(ck[ut(b)]??5));
+  const rr={wmajlis:0,dining:1,kitchen:2,store:3,maid:4};g.R.sort((a,b)=>(ck[ut(a)]??5)-(ck[ut(b)]??5));
+  g.B.sort((a,b)=>(a.type=='stairs'?0:1)-(b.type=='stairs'?0:1));
+  const ar=k=>sum(g[k]);
+  // rebalance T into L/R
+  let guard=narrow?0:40;while(g.T.length&&guard--){const tot=ar('L')+ar('R')+ar('T');const mv=g.T.filter(u=>ut(u)!='dist');
+   if(!mv.length)break;if(!isU&&ar('T')<=.42*tot)break;mv.sort((a,b)=>b.area-a.area);const u=mv[0];const k=ar('L')<=ar('R')?'L':'R';g.T.splice(g.T.indexOf(u),1);g[k].push(u)}
+  if(isU){g.T.forEach(u=>{const k=ar('L')<=ar('R')?'L':'R';g[k].push(u)});g.T=[]}
+  return g});
+ const Amax=k=>Math.max(...regs.map(g=>sum(g[k])));
+ const AL=Amax('L'),AR=Amax('R'),AT=Amax('T'),AB=Amax('B'),h=Math.max(...halls.map(x=>x.area));
+ const tgt=shape=='square'?1:isU?1.15:isE?1.25:1.4;
+ let best=null;
+ if(narrow){const hwT=Math.max(5.5,Math.min(14,(+$('plotW').value)-2*(+$('setback').value||0)));const hallW=hwT-(stp=='hall'?SW:0),hh=Math.max(h/hallW,4.6),by=AB>0?Math.max(AB/hwT,hasG?5.5:2.6):0,ty=AT>0?Math.max(AT/hwT,3):0;best={sc:0,hw:hwT,hh,by,ty,D:ty+hh+by,lw:0,rw:0,W:hwT}}
+ else for(let hw=4;hw<=13;hw+=.25){const hh=h/hw;const rr=Math.max(hw,hh)/Math.min(hw,hh);if(rr>1.95)continue;
+  const by=AB>0?Math.max(AB/hw,hasG?5.5:2.6):0,ty=isU?Math.max(4,hh*.55):(AT>0?Math.max(AT/hw,2.8):0),D=ty+hh+by;
+  const lw=AL>0?Math.max(AL/D,2.8):0;let rw;if(isE){const g=D*.1;rw=AR>0?Math.max(AR/(D-2*g),3):0}else rw=AR>0?Math.max(AR/D,2.8):0;
+  const W=lw+hw+rw,sc=Math.abs(W/D-tgt)+(rr>1.6?.2:0);if(!best||sc<best.sc)best={sc,hw,hh,by,ty,D,lw,rw,W}}
+ if(!best){const hw=Math.sqrt(h*1.4),hh=h/hw,by=AB>0?AB/hw:0,ty=isU?4:(AT>0?AT/hw:0),D=ty+hh+by,lw=AL/D,rw=AR/D;best={hw,hh,by,ty,D,lw,rw,W:lw+hw+rw}}
+ const{hw,hh,by,ty,D,lw,rw,W}=best;
+ const voidsG=[];let voidA=0;
+ if(isU){voidsG.push({x:lw,y:0,w:hw,h:ty,name:'فناء'});voidA+=hw*ty}
+ const gE=D*.1,ah=(D-2*gE)/3;
+ if(isE){for(let i=0;i<2;i++)voidsG.push({x:lw+hw,y:i*(ah+gE)+ah,w:rw,h:gE,name:'فناء'});voidA+=2*rw*gE}
+ const foot=W*D-voidA;
+ const twin=$('tw').checked,sb=+$('setback').value||0,pwT=+$('plotW').value||Math.sqrt(P*1.25),pd=P/pwT,pw=twin?pwT/2:pwT,Pv=twin?P/2:P;
+ const maxFoot=Pv*(+$('cov').value||100)/100;
+ if(foot>maxFoot)warns.push(`مساحة البصمة المطلوبة ${foot.toFixed(0)} م² أكبر من المسموح ${maxFoot.toFixed(0)} م² (نسبة البناء). قلل المساحات أو زد الأدوار.`);
+ if(W>pw-(twin?1:2)*sb||D>pd-2*sb)warns.push(`أبعاد المبنى التقريبية ${W.toFixed(1)}×${D.toFixed(1)} م ما تدخل داخل الارتدادات في ${twin?'أرض كل فيلا':'أرض'} ${pw.toFixed(1)}×${pd.toFixed(1)} م. جرب شكل ثاني أو غيّر عرض الأرض.`);
+ const capR=isE?rw*3*ah:rw*D;
+ const floors=regs.map((g0,fi)=>{let g=g0;
+  if(fi>0){const cap={L:lw*D,R:capR,T:isU?0:hw*ty,B:hw*by};const used={L:0,R:0,T:0,B:0};g={L:[],R:[],T:[],B:[]};
+   for(const u of fl[fi]){if(u.type=='lobby'||(u.type=='stairs'&&!stripSt)){g.B.push(u);used.B+=u.area}}
+   g.B.sort((a,b)=>(a.type=='stairs'?0:1)-(b.type=='stairs'?0:1));
+   const mv=fl[fi].filter(u=>u.type!='lobby'&&u.type!='stairs').sort((a,b)=>b.area-a.area);
+   for(const u of mv){let bk=null,bv=-1e9;const pp0=(u.unit?u.a:u).pos,pk0=pp0?({R:'R',L:'L',F:'B',K:'T'}[pp0]):null;if(pk0&&cap[pk0]>0){g[pk0].push(u);used[pk0]+=u.area;continue}for(const k of ['L','R','T','B']){if(cap[k]<=0)continue;const v=(cap[k]-used[k])/cap[k];if(v>bv){bv=v;bk=k}}
+    if(!bk)bk='L';g[bk].push(u);used[bk]+=u.area}
+   for(let it=0;it<30;it++){const ks=['L','R','T','B'].filter(k=>cap[k]>0);const rt=k=>used[k]/cap[k];ks.sort((a,b)=>rt(b)-rt(a));const hi=ks[0],lo=ks[ks.length-1];const spread=rt(hi)-rt(lo);
+    let bm=null,bs=spread;for(const u of g[hi]){if(u.type=='lobby'||u.type=='stairs')continue;const n1=(used[hi]-u.area)/cap[hi],n2=(used[lo]+u.area)/cap[lo];const all=ks.map(k=>k==hi?n1:k==lo?n2:rt(k));const sp=Math.max(...all)-Math.min(...all);if(sp<bs-.001){bs=sp;bm=u}}
+    if(!bm)break;g[hi].splice(g[hi].indexOf(bm),1);g[lo].push(bm);used[hi]-=bm.area;used[lo]+=bm.area}}
+  const yH=hlp=='back'?0:ty,yT=hlp=='back'?hh:0,yB=hlp=='back'?hh+ty:ty+hh;const tw=hw-(stp=='back'?SW:0);const out=[];const hl=halls[fi];out.push({...hl,x:lw,y:yH,w:hw-(stp=='hall'?SW:0),h:hh});if(stripSt&&fl[fi].some(u=>u.type=='stairs'))out.push({id:'st'+fi,name:'درج',type:'stairs',area:10,x:lw+hw-SW,y:stp=='hall'?yH:yT,w:SW,h:stp=='hall'?hh:ty});
+  if(g.L.length&&lw>0)out.push(...(fi==0?stackFront(g.L,0,0,lw,D):pack(g.L,0,0,lw,D).o));
+  if(g.R.length&&rw>0){if(isE){const arms=[[],[],[]],aa=[0,0,0];const rs=[...g.R];let fr=null;if(fi==0&&ut(rs[0])=='wmajlis'){fr=rs.shift();arms[2].push(fr);aa[2]+=fr.area}
+    for(const u of rs.sort((a,b)=>b.area-a.area)){let k=0;for(let j=1;j<3;j++)if(aa[j]<aa[k])k=j;arms[k].push(u);aa[k]+=u.area}
+    arms.forEach((l,i)=>{if(l.length)out.push(...pack(l,lw+hw,i*(ah+gE),rw,ah).o)})}
+   else out.push(...(fi==0?stackFront(g.R,lw+hw,0,rw,D):pack(g.R,lw+hw,0,rw,D).o))}
+  if(g.T.length&&ty>0&&!isU)out.push(...pack(g.T,lw,yT,tw,ty).o);
+  if(g.B.length&&by>0){const gar=g.B.find(u=>u.type=='garage'),B2=g.B.filter(u=>u!==gar);let x=lw;
+   if(gar){const gw=3.2;out.push({...gar,x,y:yB,w:gw,h:by});x+=gw}
+   const st=narrow?[]:B2.filter(u=>u.type=='stairs'),lb=narrow?[]:B2.filter(u=>u.type=='lobby'),ot=B2.filter(u=>!st.includes(u)&&!lb.includes(u));
+   const seq=[...st,...lb],tot=sum(B2),avail=lw+hw-x;
+   for(const u of seq){const ww=Math.min(avail*.5,Math.max(u.type=='lobby'?2.4:u.type=='stairs'?2.6:0,avail*u.area/tot));out.push({...u,x,y:yB,w:ww,h:by});x+=ww}
+   if(ot.length)out.push(...pack(ot,x,yB,lw+hw-x,by).o)}
+  return{rooms:out,corr:[],voids:voidsG}});
+ const propW=[];floors.forEach((f,fi)=>f.rooms.forEach(r=>{const l=LIM[r.type]||LIM.other,ma=l[0],mw=l[1],a=Math.max(r.w,r.h)/Math.min(r.w,r.h),m=Math.min(r.w,r.h);
+  r.ar=a;r.bad=[];if(a>ma+.05)r.bad.push(`نسبة الطول للعرض ${a.toFixed(1)}:1 (الحد ${ma}:1)`);if(m<mw-.05)r.bad.push(`العرض ${m.toFixed(1)} م أقل من الحد ${mw} م`);
+  r.drawn=r.w*r.h;if(r.bad.length)propW.push(`${['الأرضي','الأول','الثاني','الثالث'][fi]} - ${r.name}: ${r.bad.join(' و ')}`)}));
+ if(propW.length)warns.push('نسب غرف خارج الحدود المنطقية: '+propW.join(' | ')+'. الحل: غيّر مساحة الغرفة أو الغرف المجاورة قليلًا، أو اختر شكلًا أبسط (مستطيل أو مربع)، أو زد عدد الأدوار.');
+ const worst=floors.flatMap(f=>f.rooms).filter(r=>r.type!='stairs'&&r.type!='lobby'&&r.type!='garage'&&r.type!='garden'&&r.area&&(r.drawn/r.area>1.35&&r.drawn-r.area>3));
+ if(worst.length)warns.push(`بعض الغرف مرسومة أكبر من المدخلة بأكثر من 35% (${worst.slice(0,3).map(r=>r.name).join('، ')}). السبب أن هذا الدور فيه غرف أقل من الدور الأكبر فتتمدد. أضف غرف أو وزّع الأدوار.`);
+ if(twin&&isE)warns.push('في الفيلا التوأم شكل E يُلصق من جهة الظهر (العمود الفقري) ويُعكس للفيلا الثانية.');
+ if(fwarn.length)warns.push('غرف اخترت لها دورًا أعلى من عدد الأدوار فتم توزيعها تلقائيًا: '+fwarn.join('، '));
+ if(roofItems.length){const ra_=roofItems.reduce((a,i)=>a+i.area,0),cap=.6*foot*.85;if(ra_>cap)warns.push(`مساحة غرف الروف ${ra_.toFixed(0)} م² أكبر من المتاح تقريبًا (${cap.toFixed(0)} م² من كتلة الروف). قلل الغرف أو انقل بعضها للدور الأول.`)}
+ return{pgr,roofItems,P,F,roof,roofB,W,D,floors,pw,pd,sb,warns,foot,net:foot,twin,party:isE?'l':'r',shape}}
+// ---------- doors & windows
+const E=.05;
+function inside(L,rects,px,py){return rects.some(r=>px>r.x+E&&px<r.x+r.w-E&&py>r.y+E&&py<r.y+r.h-E)}
+function sides(r){return[{k:'t',x1:r.x,y1:r.y,x2:r.x+r.w,y2:r.y,nx:0,ny:-1},{k:'b',x1:r.x,y1:r.y+r.h,x2:r.x+r.w,y2:r.y+r.h,nx:0,ny:1},{k:'l',x1:r.x,y1:r.y,x2:r.x,y2:r.y+r.h,nx:-1,ny:0},{k:'r',x1:r.x+r.w,y1:r.y,x2:r.x+r.w,y2:r.y+r.h,nx:1,ny:0}]}
+function isExt(all,sd){return[.25,.5,.75].every(t=>{const px=sd.x1+(sd.x2-sd.x1)*t+sd.nx*.15,py=sd.y1+(sd.y2-sd.y1)*t+sd.ny*.15;return!all.some(r=>px>r.x&&px<r.x+r.w&&py>r.y&&py<r.y+r.h)})}
+function shared(a,b){const eps=.06;let res=null;
+ if(Math.abs(a.x+a.w-b.x)<eps||Math.abs(b.x+b.w-a.x)<eps){const x=Math.abs(a.x+a.w-b.x)<eps?a.x+a.w:a.x;const lo=Math.max(a.y,b.y),hi=Math.min(a.y+a.h,b.y+b.h);if(hi-lo>.01)res={vert:true,c:x,lo,hi}}
+ if(!res&&(Math.abs(a.y+a.h-b.y)<eps||Math.abs(b.y+b.h-a.y)<eps)){const y=Math.abs(a.y+a.h-b.y)<eps?a.y+a.h:a.y;const lo=Math.max(a.x,b.x),hi=Math.min(a.x+a.w,b.x+b.w);if(hi-lo>.01)res={vert:false,c:y,lo,hi}}
+ return res}
+function doorsFor(f){const rooms=f.rooms,ds=[];const dwOf=r=>r.type=='bath'||r.type=='wash'?.75:.9;
+ const adj=(a,b,dw)=>{const sh=shared(a,b);if(!sh)return null;return sh.hi-sh.lo>=(dw||.9)+.3?sh:null};
+ const transit=new Set(['hall','lobby','dist','living','dining','other']);
+ const hall=rooms.find(r=>r.type=='hall');if(!hall)return ds;
+ const vis=new Set([hall]);
+ for(const r of rooms){if(r.type=='bath'&&r.partner!=null){const p=rooms.find(q=>q.id===r.partner);vis.add(r);const sh=p&&adj(r,p,dwOf(r));if(sh)ds.push({room:r,dw:dwOf(r),...sh})}}
+ const q=[hall];
+ while(q.length){const a=q.shift();for(const b of rooms){if(vis.has(b)||b.type=='stairs'||b.type=='garden')continue;const sh=adj(a,b,dwOf(b));if(!sh)continue;vis.add(b);ds.push({room:b,dw:dwOf(b),...sh});if(transit.has(b.type))q.push(b)}}
+ let ch=true;while(ch){ch=false;for(const b of rooms){if(vis.has(b)||b.type=='stairs'||b.type=='garden')continue;let bestA=null,bs=-1;
+  for(const a of rooms){if(!vis.has(a)||a.type=='bath'||a.type=='stairs')continue;const sh=adj(a,b,dwOf(b));if(!sh)continue;const sc=sh.hi-sh.lo+(transit.has(a.type)?50:0);if(sc>bs){bs=sc;bestA={a,sh}}}
+  if(bestA){vis.add(b);ds.push({room:b,dw:dwOf(b),...bestA.sh});ch=true}}}
+ return ds}
+function doorSvg(d,S){const mid=Math.min((d.lo+d.hi)/2,d.lo+d.dw/2+.25),h=mid-d.dw/2,e=mid+d.dw/2,r=d.room;let hx,hy,ex,ey,tx,ty;
+ if(d.vert){const sg=r.x+r.w/2>d.c?1:-1;hx=d.c;hy=h;ex=d.c;ey=e;tx=d.c+sg*d.dw;ty=h}else{const sg=r.y+r.h/2>d.c?1:-1;hx=h;hy=d.c;ex=e;ey=d.c;tx=h;ty=d.c+sg*d.dw}
+ const ax=tx-hx,ay=ty-hy,bx=ex-hx,by=ey-hy,sw=(ax*by-ay*bx)>0?1:0;
+ const gap=d.vert?`<line x1="${d.c*S}" y1="${h*S}" x2="${d.c*S}" y2="${e*S}" stroke="#fff" stroke-width="${Math.max(5,.3*S)+1}"/>`:`<line x1="${h*S}" y1="${d.c*S}" x2="${e*S}" y2="${d.c*S}" stroke="#fff" stroke-width="${Math.max(5,.3*S)+1}"/>`;
+ return gap+`<line x1="${hx*S}" y1="${hy*S}" x2="${tx*S}" y2="${ty*S}" stroke="#6b4a2b" stroke-width="1.5"/><path d="M${tx*S} ${ty*S} A${d.dw*S} ${d.dw*S} 0 0 ${sw} ${ex*S} ${ey*S}" fill="none" stroke="#6b4a2b" stroke-width=".8" stroke-dasharray="2 2"/>`}
+function winSvg(sd,r,S){const L=Math.hypot(sd.x2-sd.x1,sd.y2-sd.y1);if(r.type=='stairs')return'';const wl=r.type=='bath'?.6:Math.min(1.6,L*.5);if(L<wl+.6)return'';
+ const mx=(sd.x1+sd.x2)/2,my=(sd.y1+sd.y2)/2,hz=sd.ny!=0,t=5;
+ return hz?`<rect x="${(mx-wl/2)*S}" y="${my*S-t/2}" width="${wl*S}" height="${t}" fill="#bfe3ff" stroke="#3a86c8" stroke-width="1"/>`:`<rect x="${mx*S-t/2}" y="${(my-wl/2)*S}" width="${t}" height="${wl*S}" fill="#bfe3ff" stroke="#3a86c8" stroke-width="1"/>`}
+function fitText(name,ww,hh){const n=name.length;let fs=Math.min(12,ww/(n*.62));if(fs>=7)return{fs,rot:0};
+ let fr=Math.min(12,hh/(n*.62));if(fr>=7&&ww>=11)return{fs:fr,rot:1};return{fs:Math.max(6,Math.min(fs,fr)),rot:hh>ww?1:0}}
+const WALL_X='#6e2a25',INK='#2b2b2b';
+function dsideOf(r,d){if(d.vert)return Math.abs(d.c-r.x)<.1?'l':'r';return Math.abs(d.c-r.y)<.1?'t':'b'}
+const OPP={l:'r',r:'l',t:'b',b:'t'};
+function onWall(r,side,along,S,inner){// group at wall point, local x along wall, local y into room (meters)
+ let px,py,rot;const cx=r.x+r.w/2,cy=r.y+r.h/2;
+ if(side=='t'){px=cx+along;py=r.y;rot=0}else if(side=='b'){px=cx-along;py=r.y+r.h;rot=180}else if(side=='l'){px=r.x;py=cy-along;rot=-90}else{px=r.x+r.w;py=cy+along;rot=90}
+ return`<g transform="translate(${px*S},${py*S}) rotate(${rot}) scale(${S})" stroke="#555" stroke-width="${1.2/S}" fill="#fff">${inner}</g>`}
+function furniture(f,doors,S,show){let s='';if(!show)return s;
+ const dsides={};doors.forEach(d=>{(dsides[d.room.id]=dsides[d.room.id]||[]).push(dsideOf(d.room,d))});
+ for(const r of f.rooms){const ds=dsides[r.id]||[],mn=Math.min(r.w,r.h),mx=Math.max(r.w,r.h);
+  if(r.type=='garage'&&mn>=2.4&&mx>=4.4){const cw=1.8,cl=4.3,hz=r.w>r.h,cx=(r.x+r.w/2)*S,cy=(r.y+r.h/2)*S,W1=(hz?cl:cw)*S,H1=(hz?cw:cl)*S;s+=`<rect x="${cx-W1/2}" y="${cy-H1/2}" width="${W1}" height="${H1}" rx="${.4*S}" fill="#cfd8dc" stroke="#455" stroke-width="1.2"/><rect x="${cx-(hz?W1*.2:W1*.4)}" y="${cy-(hz?H1*.4:H1*.2)}" width="${hz?W1*.4:W1*.8}" height="${hz?H1*.8:H1*.4}" rx="${.2*S}" fill="#9fb3bd"/>`;continue}
+  if(r.type=='garden'){for(let i=0;i<Math.max(2,Math.round(r.w*r.h/6));i++){const px=r.x+r.w*((i*.37+.2)%.8+.1),py=r.y+r.h*((i*.53+.3)%.8+.1);s+=`<circle cx="${px*S}" cy="${py*S}" r="${.35*S}" fill="#6fae5a" opacity=".8"/>`}continue}
+  const free=['t','b','l','r'].find(k=>!ds.includes(k)&&OPP[k]&&ds.length&&ds[0]==OPP[k])||['t','b','l','r'].find(k=>!ds.includes(k));
+  const opp=ds.length?OPP[ds[0]]:'t';
+  if(r.type=='bath'&&mn>=1.4){const L=(opp=='t'||opp=='b')?r.w:r.h;
+   s+=onWall(r,opp,-Math.min(.35,L*.2),S,`<rect x="-.2" y="0" width=".4" height=".16"/><ellipse cx="0" cy=".38" rx=".19" ry=".26"/>`);
+   if(L>=1.6)s+=onWall(r,opp,Math.min(.45,L*.28),S,`<rect x="-.25" y="0" width=".5" height=".38"/><circle cx="0" cy=".19" r=".1"/>`)}
+  else if(r.type=='kitchen'&&mn>=2){const L=(opp=='t'||opp=='b')?r.w:r.h,cl=Math.min(L-.4,4);
+   s+=onWall(r,opp,0,S,`<rect x="${-cl/2}" y="0" width="${cl}" height=".6" fill="#ececec"/><circle cx="${-cl*.15}" cy=".3" r=".12"/><circle cx="${-cl*.15+.32}" cy=".3" r=".12"/><rect x="${cl*.18}" y=".08" width=".55" height=".44"/>`)}
+  else if(r.type=='bed'&&mn>=2.7&&mx>=3.2){const big=/رئيسية/.test(r.name),bw=big?1.8:1.5;const L=(opp=='t'||opp=='b')?r.w:r.h;
+   s+=onWall(r,opp,0,S,`<rect x="${-bw/2}" y=".02" width="${bw}" height="2" fill="#f7f7f7"/><rect x="${-bw/2+.1}" y=".1" width="${bw/2-.15}" height=".4"/><rect x="${.05}" y=".1" width="${bw/2-.15}" height=".4"/>`)}
+  else if(r.type=='majlis'&&mn>=3){const ex=ds.slice();const sides=['t','b','l','r'].filter(k=>!ex.includes(k)).slice(0,3);
+   const g=.45,w=.6;const seg={t:[r.x+g,r.y+g,r.x+r.w-g,r.y+g],b:[r.x+g,r.y+r.h-g,r.x+r.w-g,r.y+r.h-g],l:[r.x+g,r.y+g,r.x+g,r.y+r.h-g],r:[r.x+r.w-g,r.y+g,r.x+r.w-g,r.y+r.h-g]};
+   sides.forEach(k=>{const q=seg[k];s+=`<line x1="${q[0]*S}" y1="${q[1]*S}" x2="${q[2]*S}" y2="${q[3]*S}" stroke="#d9c4a0" stroke-width="${w*S}" opacity=".75"/>`})}
+ }return s}
+function stairSvg(r,S){const horiz=r.w>=r.h,n=Math.max(4,Math.floor((horiz?r.w:r.h)/.28));let s='';
+ for(let i=1;i<n;i++){const t=i/n;s+=horiz?`<line x1="${(r.x+r.w*t)*S}" y1="${r.y*S+2}" x2="${(r.x+r.w*t)*S}" y2="${(r.y+r.h)*S-2}" stroke="#666" stroke-width=".8"/>`:`<line x1="${r.x*S+2}" y1="${(r.y+r.h*t)*S}" x2="${(r.x+r.w)*S-2}" y2="${(r.y+r.h*t)*S}" stroke="#666" stroke-width=".8"/>`}
+ const cx=(r.x+r.w/2)*S,cy=(r.y+r.h/2)*S;
+ s+=horiz?`<path d="M${(r.x+.3)*S} ${cy} L${(r.x+r.w-.3)*S} ${cy} m-5 -4 l5 4 l-5 4" stroke="#c0392b" fill="none" stroke-width="1.3"/>`:`<path d="M${cx} ${(r.y+r.h-.3)*S} L${cx} ${(r.y+.3)*S} m-4 5 l4 -5 l4 5" stroke="#c0392b" fill="none" stroke-width="1.3"/>`;return s}
+function dimLine(x1,y1,x2,y2,txt,off){const hz=Math.abs(y1-y2)<1;const t=4;let s=`<g stroke="#444" stroke-width=".9" fill="#444"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+ s+=hz?`<line x1="${x1}" y1="${y1-t}" x2="${x1}" y2="${y1+t}"/><line x1="${x2}" y1="${y2-t}" x2="${x2}" y2="${y2+t}"/><text x="${(x1+x2)/2}" y="${y1-4}" font-size="10" text-anchor="middle" stroke="none">${txt}</text>`:`<line x1="${x1-t}" y1="${y1}" x2="${x1+t}" y2="${y1}"/><line x1="${x2-t}" y1="${y2}" x2="${x2+t}" y2="${y2}"/><text transform="translate(${x1-5},${(y1+y2)/2}) rotate(-90)" font-size="10" text-anchor="middle" stroke="none">${txt}</text>`;return s+'</g>'}
+
+const OTYPE=n=>/مسبح|سباحة|بركة/.test(n)?'pool':/موقف|سيار|كراج/.test(n)?'park':/برجولة|مظلة|جلسة/.test(n)?'perg':/شواء|شوي|مشواة/.test(n)?'bbq':/حديقة|عشب|مزروع|زراعة/.test(n)?'gard':'oth';
+function outdoor(L){const res={placed:[],un:[]};const rows=[...$('rooms3').rows];if(!rows.length)return res;
+ if(L.twin){L.warns.push('المساحة الخارجية لا تُرسم في الفيلا التوأم حاليًا.');return res}
+ const pw=L.pw,pd=L.pd,W=L.W,D=L.D,bx=Math.max(0,(pw-W)/2),by=Math.max(0,pd-D-L.sb),m=.3;
+ const Z={B:{x:0,y:0,w:pw,h:by},Lf:{x:0,y:by,w:bx,h:pd-by},Rt:{x:bx+W,y:by,w:Math.max(0,pw-bx-W),h:pd-by},Fr:{x:bx,y:by+D,w:W,h:Math.max(0,pd-by-D)}};
+ for(const k in Z)Z[k].cx=0,Z[k].cy=0,Z[k].rh=0;
+ const order={F:['Fr','Lf','Rt','B'],K:['B','Lf','Rt','Fr'],R:['Rt','B','Lf','Fr'],L:['Lf','B','Rt','Fr'],'':['B','Rt','Lf','Fr']};
+ const its=[];rows.forEach(tr=>{const i=tr.querySelectorAll('input');const n=i[0].value||'عنصر',c=Math.max(0,Math.round(+i[1].value)),w=+i[2].value,l=+i[3].value,pos=tr.querySelector('select.pos').value,t=OTYPE(n);if(!(w>0&&l>0))return;
+  const cnt=t=='park'?c:Math.max(1,c);for(let k=1;k<=cnt;k++)its.push({n:t=='park'?(cnt>1?'سيارة '+k:'سيارة'):(cnt>1?n+' '+k:n),t,w,l,pos})});
+ const pri={pool:0,park:1,perg:2,bbq:3,gard:4,oth:5};its.sort((a,b)=>pri[a.t]-pri[b.t]);
+ for(const it of its){let ok=false;for(const zk of order[it.pos||'']){const z=Z[zk];for(const [iw,il] of [[it.w,it.l],[it.l,it.w]]){let cx=z.cx,cy=z.cy,rh=z.rh;if(cx+iw>z.w+1e-6){cx=0;cy+=rh+m;rh=0}if(iw<=z.w+1e-6&&cy+il<=z.h+1e-6){res.placed.push({...it,x:z.x+cx,y:z.y+cy,w:iw,h:il});z.cx=cx+iw+m;z.cy=cy;z.rh=Math.max(rh,il);ok=true;break}}if(ok)break}
+  if(!ok)res.un.push(it)}
+ if(res.un.length)L.warns.push('عناصر خارجية لم تتسع في الأرض خارج المبنى: '+res.un.map(i=>i.n+' ('+i.w+'×'+i.l+')').join('، ')+'. قلل الأحجام أو زد مساحة الأرض أو قلل الارتداد.');
+ return res}
+function outSvg(o,S){let s='';for(const q of o.placed){const x=q.x*S,y=q.y*S,w=q.w*S,h=q.h*S,cx=x+w/2,cy=y+h/2;
+  if(q.t=='pool')s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${.4*S}" fill="#9fdcf5" stroke="#2f7ea1" stroke-width="2"/><path d="M${x+w*.15} ${cy-3}q${w*.1} -6 ${w*.2} 0t${w*.2} 0t${w*.2} 0M${x+w*.15} ${cy+6}q${w*.1} -6 ${w*.2} 0t${w*.2} 0t${w*.2} 0" stroke="#fff" fill="none" stroke-width="1.5"/>`;
+  else if(q.t=='park')s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#eceff1" stroke="#90a4ae" stroke-dasharray="4 3"/><rect x="${x+w*.12}" y="${y+h*.1}" width="${w*.76}" height="${h*.8}" rx="${.4*S}" fill="#cfd8dc" stroke="#455" stroke-width="1.2"/>`;
+  else if(q.t=='perg'){s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#f3e4cc" stroke="#8d6e63" stroke-width="2" stroke-dasharray="6 3"/>`;for(let k=1;k<6;k++)s+=`<line x1="${x}" y1="${y+h*k/6}" x2="${x+w}" y2="${y+h*k/6}" stroke="#8d6e63" stroke-width="1.2"/>`}
+  else if(q.t=='bbq')s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#f5e6d3" stroke="#a1662f" stroke-width="1.5"/><rect x="${cx-w*.2}" y="${cy-h*.2}" width="${w*.4}" height="${h*.4}" rx="3" fill="#5d4037"/>`;
+  else if(q.t=='gard'){s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#cfe8b8" stroke="#6a9a4f"/>`;for(let k=0;k<Math.max(2,Math.round(q.w*q.h/5));k++)s+=`<circle cx="${x+w*((k*.37+.2)%.8+.1)}" cy="${y+h*((k*.53+.3)%.8+.1)}" r="${.35*S}" fill="#6fae5a" opacity=".85"/>`}
+  else s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#eee" stroke="#999"/>`;
+  s+=`<text x="${cx}" y="${cy+3}" font-size="10" text-anchor="middle" paint-order="stroke" stroke="#fff" stroke-width="3" fill="#222">${q.n}</text><text x="${cx}" y="${cy+14}" font-size="8" text-anchor="middle" fill="#444" paint-order="stroke" stroke="#fff" stroke-width="2">${q.w.toFixed(1)}×${q.h.toFixed(1)}</text>`}return s}
+function svgFloor(L,f,title,roofMode,opt){opt=opt||{};
+ const S=Math.min(26,600/(Math.max(L.pw,L.W)*(L.twin?2:1))),pad=52,W0=Math.max(L.pw,L.W),D0=Math.max(L.pd,L.D),w=W0*S+2*pad,h=D0*S+2*pad+14;
+ const ox=opt.party=='r'?pad+(L.pw-L.W)*S:opt.party=='l'?pad:pad+(W0-L.W)*S/2,oy=pad+Math.max(0,L.pd-L.D-L.sb)*S;
+ const isParty=sd=>opt.party&&((opt.party=='r'&&sd.nx>0&&sd.x1>L.W-.1)||(opt.party=='l'&&sd.nx<0&&sd.x1<.1));
+ const all=f.rooms.concat(f.corr),show=$('dw').checked,lg=$('lg').checked,fu=$('fu').checked,col=$('cl').checked;
+ const TW=Math.max(5,.3*S),IW=Math.max(1.6,.12*S);
+ let s=`<g font-family="Tahoma,Arial"><defs><pattern id="tile" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#fff"/><path d="M0 0H8M0 0V8" stroke="#c9d4dc" stroke-width=".8"/></pattern></defs>`;
+ s+=`<rect x="${pad}" y="${pad}" width="${L.pw*S}" height="${L.pd*S}" fill="#f5f8ef" stroke="#7a9" stroke-dasharray="6 4"/>`;
+ s+=`<text x="${w/2}" y="${pad-30}" text-anchor="middle" font-size="10" fill="#575">حد الأرض ${L.pw.toFixed(1)}×${L.pd.toFixed(1)} م</text>`;
+ const rotA={S:0,N:180,E:90,W:-90}[$('st').value]||0;
+ if(!opt.noArrow)s+=`<g transform="translate(${pad+14},${pad+24})"><g transform="rotate(${rotA} 7 -10)"><path d="M0 0 L7 -20 L14 0 L7 -6Z" fill="#333"/></g><text x="7" y="14" font-size="10" text-anchor="middle">شمال</text></g>`;
+ s+=`<rect x="${pad}" y="${pad+L.pd*S+2}" width="${L.pw*S}" height="12" fill="#d9d9d9"/><text x="${pad+L.pw*S/2}" y="${pad+L.pd*S+11}" font-size="9" text-anchor="middle" fill="#444">الشارع (${{S:'جنوب',N:'شمال',E:'شرق',W:'غرب'}[$('st').value]})</text>`;
+ s+=`<g transform="translate(${ox},${oy})">`;
+ if(!roofMode&&f===L.floors[0]&&L.out)s+=`<g transform="translate(${-ox+pad},${-oy+pad})">${outSvg(L.out,S)}</g>`;
+ let ext='',win='',dr='',lab='',fx='';
+ const ex=sd=>isParty(sd)?`<line x1="${sd.x1*S}" y1="${sd.y1*S}" x2="${sd.x2*S}" y2="${sd.y2*S}" stroke="#3a3a3a" stroke-width="${TW*1.7}" stroke-linecap="square"/>`:`<line x1="${sd.x1*S}" y1="${sd.y1*S}" x2="${sd.x2*S}" y2="${sd.y2*S}" stroke="${WALL_X}" stroke-width="${TW}" stroke-linecap="square"/>`;
+ if(roofMode){all.forEach(r=>s+=`<rect x="${r.x*S}" y="${r.y*S}" width="${r.w*S}" height="${r.h*S}" fill="#efe9dc" stroke="#ccc" stroke-width=".6"/>`);
+  if(L.roofB){const st0=L.floors[0].rooms.find(r=>r.type=='stairs');const bh=L.D*.6,fr=st0&&(st0.y+st0.h/2)>L.D/2;const by0=fr?0:L.D-bh;
+   s+=`<rect x="0" y="${by0*S}" width="${L.W*S}" height="${bh*S}" fill="#f1dcc5" stroke="${INK}" stroke-width="${IW}"/>`;
+   if(L.roofItems.length){const pk=pack(L.roofItems.map(i=>({...i})),0,by0,L.W,bh).o;pk.forEach(r=>{s+=`<rect x="${r.x*S}" y="${r.y*S}" width="${r.w*S}" height="${r.h*S}" fill="${COL[r.type]||'#eee'}" stroke="${INK}" stroke-width="${IW}"/>`;const ft=fitText(r.name,r.w*S-4,r.h*S-4);s+=`<text x="${(r.x+r.w/2)*S}" y="${(r.y+r.h/2)*S}" font-size="${ft.fs}" text-anchor="middle" paint-order="stroke" stroke="#fffc" stroke-width="3">${r.name}</text><text x="${(r.x+r.w/2)*S}" y="${(r.y+r.h/2)*S+11}" font-size="8" text-anchor="middle" fill="#444">${r.w.toFixed(1)}×${r.h.toFixed(1)}</text>`})}
+   else s+=`<text x="${L.W*S/2}" y="${(by0+bh/2)*S}" font-size="13" text-anchor="middle" fill="#111" paint-order="stroke" stroke="#fffc" stroke-width="3">غرف الروف (حوالي 60% من السطح)</text><text x="${L.W*S/2}" y="${(by0+bh/2)*S+15}" font-size="9" text-anchor="middle" fill="#444">${L.W.toFixed(1)}×${bh.toFixed(1)} م</text>`}
+  if(L.pgr){const st1=L.floors[0].rooms.find(r=>r.type=='stairs'),bh=L.D*.6,by0=(st1&&(st1.y+st1.h/2)>L.D/2)?0:L.D-bh;const free=L.roofB?(by0>0?{y:0,h:by0}:{y:bh,h:L.D-bh}):{y:0,h:L.D};let pwid=Math.min(5,L.W-1),phei=Math.min(4,free.h-.6);if(phei>=2){let px=(L.W-pwid)/2;const py=free.y+(free.h-phei)/2;if(st1&&st1.y<py+phei&&st1.y+st1.h>py){const lw=st1.x-.4,rw=L.W-st1.x-st1.w-.4;if(lw>=rw){pwid=Math.min(pwid,lw);px=(lw-pwid)/2+.2}else{pwid=Math.min(pwid,rw);px=st1.x+st1.w+.2+(rw-pwid)/2}}s+=`<rect x="${px*S}" y="${py*S}" width="${pwid*S}" height="${phei*S}" fill="#f3e4cc" stroke="#8d6e63" stroke-width="2" stroke-dasharray="6 3"/>`;for(let k=1;k<7;k++)s+=`<line x1="${px*S}" y1="${(py+phei*k/7)*S}" x2="${(px+pwid)*S}" y2="${(py+phei*k/7)*S}" stroke="#8d6e63" stroke-width="1.2"/>`;s+=`<text x="${(px+pwid/2)*S}" y="${(py+phei/2)*S+3}" font-size="10" text-anchor="middle" paint-order="stroke" stroke="#fff" stroke-width="3">برجولة ${pwid.toFixed(1)}×${phei.toFixed(1)}</text>`}}
+  const st=L.floors[0].rooms.find(r=>r.type=='stairs');if(st)s+=`<rect x="${st.x*S}" y="${st.y*S}" width="${st.w*S}" height="${st.h*S}" fill="#ddd" stroke="#333" stroke-width="1.5"/>${stairSvg(st,S)}<text x="${(st.x+st.w/2)*S}" y="${(st.y+st.h/2)*S-6}" font-size="9" text-anchor="middle">مدخل السطح</text>`;
+  all.forEach(r=>sides(r).forEach(sd=>{if(isExt(all,sd))ext+=ex(sd)}));s+=ext;
+  s+=`<text x="${L.W*S/2}" y="${L.D*S+30}" font-size="12" text-anchor="middle">سطح مفتوح (تراس / خزانات / مظلة)</text>`;
+ }else{
+  f.corr.forEach(r=>s+=`<rect x="${r.x*S}" y="${r.y*S}" width="${r.w*S}" height="${r.h*S}" fill="#fbfaf6" stroke="${INK}" stroke-width="${IW}"/>`);
+  (f.voids||[]).forEach(v=>s+=`<rect x="${v.x*S}" y="${v.y*S}" width="${v.w*S}" height="${v.h*S}" fill="#e4efd8" stroke="#8a9" stroke-dasharray="4 3"/><text x="${(v.x+v.w/2)*S}" y="${(v.y+v.h/2)*S+3}" font-size="10" text-anchor="middle" fill="#587">${v.name}</text>`);
+  const doors=show?doorsFor(f):[];
+  f.rooms.forEach(r=>{const x=r.x*S,y=r.y*S,ww=r.w*S,hh=r.h*S;
+   const fill=col?COL[r.type]:(r.type=='bath'||r.type=='kitchen'?'url(#tile)':r.type=='stairs'?'#f2f2f2':'#fff');
+   s+=`<rect x="${x}" y="${y}" width="${ww}" height="${hh}" fill="${fill}" stroke="${INK}" stroke-width="${IW}"/>`;
+   if(r.type=='stairs')s+=stairSvg(r,S);
+   const ft=fitText(r.name,ww-4,hh-4),cx=x+ww/2,cy=y+hh/2;
+   const dm=`${Math.max(r.w,r.h).toFixed(2)}×${Math.min(r.w,r.h).toFixed(2)}`;
+   const along=ft.rot?hh:ww,mn=Math.min(ww,hh);const l2=along>52&&mn>26,l3=lg&&along>80&&mn>40&&r.type!='stairs'&&Math.abs(r.drawn-r.area)>.5;
+   const tr=ft.rot?`transform="rotate(-90 ${cx} ${cy})"`:'';
+   const bg=(col||r.type=='bath'||r.type=='kitchen')?'':'';
+   lab+=`<g ${tr} paint-order="stroke" stroke="#ffffffcc" stroke-width="3"><text x="${cx}" y="${cy-(l2?(l3?8:2):-3)}" font-size="${ft.fs}" text-anchor="middle" fill="#111">${r.name}</text>${l2?`<text x="${cx}" y="${cy+(l3?5:11)}" font-size="9" text-anchor="middle" fill="#0a6a3a">${dm}</text>`:''}${l3?`<text x="${cx}" y="${cy+17}" font-size="8" text-anchor="middle" fill="#666">(${r.drawn.toFixed(0)} م² مدخلة ${r.area})</text>`:''}</g>`;
+   if(show)sides(r).forEach(sd=>{if(isExt(all,sd)&&r.type!='stairs'&&r.type!='garage'&&r.type!='garden'&&!isParty(sd)){const Lw=Math.hypot(sd.x2-sd.x1,sd.y2-sd.y1),wl=r.type=='bath'?.6:Math.min(1.6,Lw*.5);if(Lw<wl+.6)return;const mx=(sd.x1+sd.x2)/2,my=(sd.y1+sd.y2)/2,hz=sd.ny!=0,t=TW+1;
+     win+=hz?`<rect x="${(mx-wl/2)*S}" y="${my*S-t/2}" width="${wl*S}" height="${t}" fill="#fff"/><line x1="${(mx-wl/2)*S}" y1="${my*S}" x2="${(mx+wl/2)*S}" y2="${my*S}" stroke="#2f7fc1" stroke-width="1.4"/><line x1="${(mx-wl/2)*S}" y1="${my*S-t/2+1}" x2="${(mx+wl/2)*S}" y2="${my*S-t/2+1}" stroke="${WALL_X}" stroke-width=".8"/><line x1="${(mx-wl/2)*S}" y1="${my*S+t/2-1}" x2="${(mx+wl/2)*S}" y2="${my*S+t/2-1}" stroke="${WALL_X}" stroke-width=".8"/>`:`<rect x="${mx*S-t/2}" y="${(my-wl/2)*S}" width="${t}" height="${wl*S}" fill="#fff"/><line x1="${mx*S}" y1="${(my-wl/2)*S}" x2="${mx*S}" y2="${(my+wl/2)*S}" stroke="#2f7fc1" stroke-width="1.4"/><line x1="${mx*S-t/2+1}" y1="${(my-wl/2)*S}" x2="${mx*S-t/2+1}" y2="${(my+wl/2)*S}" stroke="${WALL_X}" stroke-width=".8"/><line x1="${mx*S+t/2-1}" y1="${(my-wl/2)*S}" x2="${mx*S+t/2-1}" y2="${(my+wl/2)*S}" stroke="${WALL_X}" stroke-width=".8"/>`}})});
+  all.forEach(r=>sides(r).forEach(sd=>{if(isExt(all,sd))ext+=ex(sd)}));
+  fx=furniture(f,doors,S,fu&&show);
+  s+=fx;s+=ext;
+  if(show){doors.forEach(d=>dr+=doorSvg(d,S));
+   const gr=L.floors[0]===f;
+   const extDoor=(room,label,order,dw)=>{for(const k of order){const sd=sides(room).find(q=>q.k==k);if(!sd)continue;const Lw=Math.hypot(sd.x2-sd.x1,sd.y2-sd.y1);if(!isExt(all,sd)||Lw<dw+.8||isParty(sd))continue;
+     const mx=(sd.x1+sd.x2)/2,my=(sd.y1+sd.y2)/2;let g='';
+     if(sd.ny!=0){const sg=sd.ny>0?-1:1;g=`<line x1="${(mx-dw/2)*S}" y1="${my*S}" x2="${(mx+dw/2)*S}" y2="${my*S}" stroke="#fff" stroke-width="${TW+1}"/><line x1="${(mx-dw/2)*S}" y1="${my*S}" x2="${(mx-dw/2)*S}" y2="${(my+sg*dw)*S}" stroke="#6b4a2b" stroke-width="1.5"/><path d="M${(mx-dw/2)*S} ${(my+sg*dw)*S} A${dw*S} ${dw*S} 0 0 ${sg<0?1:0} ${(mx+dw/2)*S} ${my*S}" fill="none" stroke="#6b4a2b" stroke-dasharray="2 2" stroke-width=".8"/>`;
+      if(sd.ny>0){for(let i=1;i<=3;i++)g+=`<line x1="${(mx-dw/2-.2)*S}" y1="${(my+.3*i)*S+2}" x2="${(mx+dw/2+.2)*S}" y2="${(my+.3*i)*S+2}" stroke="#888" stroke-width=".8"/>`}
+      g+=`<text x="${mx*S}" y="${my*S+sd.ny*(sd.ny>0?36:16)}" font-size="10" text-anchor="middle" fill="#c0392b">${label}</text>`}
+     else{const sg=sd.nx>0?-1:1;g=`<line x1="${mx*S}" y1="${(my-dw/2)*S}" x2="${mx*S}" y2="${(my+dw/2)*S}" stroke="#fff" stroke-width="${TW+1}"/><line x1="${mx*S}" y1="${(my-dw/2)*S}" x2="${(mx+sg*dw)*S}" y2="${(my-dw/2)*S}" stroke="#6b4a2b" stroke-width="1.5"/><path d="M${(mx+sg*dw)*S} ${(my-dw/2)*S} A${dw*S} ${dw*S} 0 0 ${sg<0?0:1} ${mx*S} ${(my+dw/2)*S}" fill="none" stroke="#6b4a2b" stroke-dasharray="2 2" stroke-width=".8"/><text x="${mx*S+sd.nx*34}" y="${my*S}" font-size="10" text-anchor="middle" fill="#c0392b">${label}</text>`}
+     dr+=g;return true}return false};
+   if(gr){const gg=f.rooms.find(r=>r.type=='garage');if(gg)extDoor(gg,'مدخل السيارة',['b','l','r','t'],2.5);const lb=f.rooms.find(r=>r.type=='lobby');const mnOn=$('mn').checked;
+    if(lb)extDoor(lb,mnOn?'مدخل العائلة':'المدخل',['b','l','r','t'],1.2);
+    if(mnOn){const mj=f.rooms.find(r=>r.type=='majlis');if(mj)extDoor(mj,'مدخل الرجال',['b','l','r','t'],1.1);
+     const wm=f.rooms.find(r=>r.type=='wmajlis');if(wm)extDoor(wm,'مدخل النساء',['b','r','l','t'],1.0)}}
+   s+=win+dr}
+  s+=lab;
+ }
+ // overall dimensions
+ s+=dimLine(0,-30,L.W*S,-30,`${L.W.toFixed(2)} م`);if(opt.dimLeft!==false&&opt.party!='l')s+=dimLine(-30,0,-30,L.D*S,`${L.D.toFixed(2)} م`);
+ s+=`</g><text x="${w/2}" y="${h-8}" font-size="12" text-anchor="middle" fill="#333">${title}${roofMode?'':' — مسطح '+L.foot.toFixed(0)+' م²'}</text></g>`;
+ return{inner:s,w,h}}
+function mirrorFloor(f,W){const m=r=>({...r,x:W-r.x-r.w});return{rooms:f.rooms.map(m),corr:f.corr.map(m),voids:(f.voids||[]).map(m)}}
+function svgPlan(L,fi,title,roofMode){const f=L.floors[fi];if(!L.twin)return svgFloor(L,f,title,roofMode);
+ const L2={...L,floors:L.floors.map(q=>mirrorFloor(q,L.W))},f2=L2.floors[fi];
+ const aFirst=L.party=='r';const X=aFirst?{L:L,f:f}:{L:L2,f:f2},Y=aFirst?{L:L2,f:f2}:{L:L,f:f};
+ const a=svgFloor(X.L,X.f,title+' (فيلا أ)',roofMode,{party:'r',dimLeft:true});
+ const b=svgFloor(Y.L,Y.f,title+' (فيلا ب)',roofMode,{party:'l',noArrow:true,dimLeft:false});
+ const S=Math.min(26,600/(Math.max(L.pw,L.W)*2)),shift=L.pw*S;
+ return{inner:a.inner+`<g transform="translate(${shift},0)">${b.inner}</g>`,w:a.w+shift,h:Math.max(a.h,b.h)}}
+function wrap(g,w,h){return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${g}</svg>`}
+function table(f){let h=`<table class="tb"><tr><th>الغرفة</th><th>المطلوب م</th><th>المدخلة م²</th><th>المرسومة م²</th><th>الأبعاد م</th><th>نسبة الطول:العرض</th><th></th></tr>`;
+ f.rooms.slice().sort((a,b)=>a.name.localeCompare(b.name,'ar')).forEach(r=>{h+=`<tr><td>${r.name}</td><td>${r.req||'-'}</td><td>${r.type=='stairs'?'-':r.area}</td><td>${r.drawn.toFixed(1)}</td><td>${Math.max(r.w,r.h).toFixed(1)}×${Math.min(r.w,r.h).toFixed(1)}</td><td>${r.ar.toFixed(1)}:1</td><td class="${r.bad.length?'bad':'ok'}">${r.bad.length?'⚠ '+r.bad.join('، '):'✔'}</td></tr>`});return h+'</table>'}
+let exportParts=[];
+function go(){const L=layout();L.out=outdoor(L);let h='';L.warns.forEach(w=>h+=`<div class="warn">⚠ ${w}</div>`);
+ h+=`<div class="card sum">الأرض ${L.P} م² | البصمة التقريبية للدور ${L.foot.toFixed(0)} م² (أبعاد ${L.W.toFixed(1)}×${L.D.toFixed(1)} م) | ${L.F} دور${L.roof?' + سطح':''} | إجمالي البناء التقريبي ${(L.foot*L.F).toFixed(0)} م². الممرات بعرض 1.2 م وتدخل ضمن البصمة، لذلك تختلف المساحة المرسومة قليلًا عن المدخلة (موضح في الجدول تحت كل دور).</div>`;
+ const names=['الدور الأرضي','الدور الأول','الدور الثاني','الدور الثالث'];exportParts=[];
+ L.floors.forEach((f,i)=>{const r=svgPlan(L,i,names[i]);exportParts.push(r);h+=`<div class="card"><h2>${names[i]}</h2>${wrap(r.inner,r.w,r.h)}${table(f)}</div>`});
+ if(L.roof){const r=svgPlan(L,0,'دور السطح',true);exportParts.push(r);h+=`<div class="card"><h2>دور السطح</h2>${wrap(r.inner,r.w,r.h)}</div>`}
+ const sumOf=rooms=>{const m=new Map();rooms.forEach(r=>{const b=r.name.replace(/\s*\d+$/,'');const o=m.get(b)||{n:0,a:0};o.n++;o.a+=(r.area||r.drawn||0);m.set(b,o)});let t=0;const parts=[];m.forEach((o,k)=>{t+=o.a;parts.push(k+(o.n>1?' ×'+o.n:'')+' ('+o.a.toFixed(0)+' م²)')});return{txt:parts.join('، ')||'لا شيء',t}};
+ let fs='';L.floors.forEach((f,i)=>{const o=sumOf(f.rooms);fs+=`<div class="fb"><b>${names[i]}</b>: ${o.txt}<br><small>المجموع ${o.t.toFixed(0)} م²</small></div>`;h=h.replace(`<h2>${names[i]}</h2>`,`<h2>${names[i]}</h2><div class="fb">${o.txt}، المجموع ${o.t.toFixed(0)} م²</div>`)});
+ if(L.roof){const ro=sumOf((L.roofItems||[]).map(i=>({name:i.name,area:i.area})));const t=L.roofB?'غرف الروف المبنية: حوالي 60% من السطح. ':'سطح مفتوح. ';fs+=`<div class="fb"><b>السطح</b>: ${t}${L.roofItems&&L.roofItems.length?'غرف مختارة: '+ro.txt:''}</div>`;h=h.replace('<h2>دور السطح</h2>',`<h2>دور السطح</h2><div class="fb">${t}${L.roofItems&&L.roofItems.length?'غرف مختارة للسطح: '+ro.txt+'، المجموع '+ro.t.toFixed(0)+' م²':''}</div>`)}
+ $('fsum').innerHTML=fs;
+ $('out').innerHTML=h}
+function dl(){if(!exportParts.length)go();const w=Math.max(...exportParts.map(p=>p.w));let y=0,g='';exportParts.forEach(p=>{g+=`<g transform="translate(${(w-p.w)/2},${y})">${p.inner}</g>`;y+=p.h});
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${y}" width="${w}" height="${y}"><rect width="${w}" height="${y}" fill="#fff"/>${g}</svg>`;
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));a.download='plan.svg';a.click()}
+go();
+</script></body></html>
