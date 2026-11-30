@@ -4,9 +4,35 @@
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#f3f1ec;color:#222}
 header{background:#264653;color:#fff;padding:12px 20px}header h1{margin:0;font-size:20px}header small{opacity:.8}
-main{display:flex;gap:16px;padding:16px;flex-wrap:wrap}
-.panel{background:#fff;border-radius:10px;padding:14px;width:380px;box-shadow:0 1px 4px #0002}
-.out{flex:1;min-width:480px}
+body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(360px,410px) minmax(0,1fr);gap:12px;padding:12px}
+.panel,.out{min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.panel{background:#fff;border-radius:10px;padding:14px;box-shadow:0 1px 4px #0002}
+.out{padding:2px 4px}
+.mobile-views{display:none}
+.result-details{margin-top:12px;border:1px solid #c7d8d7;border-radius:8px;background:#f6faf9}
+.result-details summary{padding:11px 12px;cursor:pointer;font-weight:bold;color:#264653}
+.result-details[open] summary{border-bottom:1px solid #c7d8d7}
+.detail-body{padding:8px}
+.detail-table{overflow:auto;margin:6px 0 12px}
+.detail-table th{white-space:nowrap}
+.form-status:empty{display:none}
+.corridor-grip{cursor:ew-resize;touch-action:none;user-select:none}
+.corridor-grip text{pointer-events:none}
+.door-grip{touch-action:none;user-select:none;cursor:grab}
+.door-grip:active{cursor:grabbing}
+.door-grip:focus-visible .door-marker,.door-grip:hover .door-marker{stroke:#264653;stroke-width:3}
+.door-marker{pointer-events:none}
+.panel-actions{position:sticky;top:-14px;z-index:1;display:flex;align-items:center;gap:8px;background:#fff;padding:8px 0;border-bottom:1px solid #dfe8e6}
+.panel-actions button{margin:0;min-height:38px}
+@media(max-width:760px){
+ main{grid-template-columns:minmax(0,1fr);padding:8px}
+ .mobile-views{display:flex;gap:8px;padding:0 8px 4px}
+ .mobile-views button{flex:1;min-height:44px;background:#fff;color:#264653;border:1px solid #b7cecb}
+ .mobile-views button[aria-pressed="true"]{background:#264653;color:#fff;border-color:#264653}
+ main[data-view="settings"] .out,main[data-view="drawing"] .panel{display:none}
+ .panel,.out{scrollbar-gutter:auto}
+}
 label{display:block;font-size:13px;margin:8px 0 2px;color:#444}
 input,select{width:100%;padding:6px;border:1px solid #bbb;border-radius:6px;font-size:14px}
 .row{display:flex;gap:8px}.row>div{flex:1}
@@ -26,8 +52,17 @@ svg{max-width:100%;height:auto;background:#fafafa;border:1px solid #ddd}
 #rooms4 td:first-child{min-width:70px}#rooms4 input[type=number]{padding:6px 0}
 </style></head><body>
 <header><h1>مصمم المخطط التقريبي للبيت</h1><small>نموذج أولي 0.14: مخطط ثنائي الأبعاد تقريبي للفكرة الأولية فقط، وليس مخططًا هندسيًا معتمدًا</small></header>
-<main>
-<div class="panel">
+<nav class="mobile-views" aria-label="عرض المشروع">
+<button type="button" aria-controls="settings" aria-pressed="true" onclick="showView('settings')">الإعدادات</button>
+<button type="button" aria-controls="out" aria-pressed="false" onclick="showView('drawing')">المخطط</button>
+</nav>
+<main data-view="settings">
+<div class="panel" id="settings" role="region" aria-label="إعدادات المخطط" tabindex="0">
+<div class="panel-actions">
+<button onclick="if(go())showView('drawing')">تحديث المخطط</button>
+<button class="s" onclick="dl()">تنزيل SVG</button>
+<button class="s" id="undo-door" onclick="undoDoor()" disabled>تراجع عن الباب</button>
+</div>
 <h3>الأرض</h3>
 <div class="row"><div><label for="plot">مساحة الأرض (م²)</label><input id="plot" type="number" value="800" step="any"></div>
 <div><label for="plotW">عرض الأرض (م) اختياري</label><input id="plotW" type="number" value="25" placeholder="مثلا 20" step="any"></div></div>
@@ -39,9 +74,14 @@ svg{max-width:100%;height:auto;background:#fafafa;border:1px solid #ddd}
 <div class="chk"><input type="checkbox" id="tw" onchange="go()"><span>فيلا توأم (فيلتان ملتصقتان بجدار مشترك). مساحة وعرض الأرض = للفيلتين معًا</span></div>
 <div class="row"><div><label>عدد الأدوار</label><input id="floors" type="number" min="1" max="4" value="2"></div>
 <div><label>دور سطح (روف)</label><select id="roof"><option value="1">نعم، مفتوح</option><option value="2">نعم، مبني 60%</option><option value="0">لا</option></select></div></div>
-<h3>محتوى كل دور (ملخص)</h3><div id="fsum" class="note">اضغط "ارسم المخطط" ليظهر ما يحتويه كل دور.</div>
 <label>الشكل المطلوب</label>
 <select id="shape"><option value="sequence" selected>ممر مركزي: المجالس أماماً والخدمات خلفاً</option><option value="lng">ممر طولي (للأراضي الضيقة)</option><option value="rows">صفوف: ضيوف أمام، صالة وسط، نوم خلف</option><option value="spine">مستطيل بأبعاد الغرف (أجنحة)</option><option value="rect">مستطيل</option><option value="square">مربع</option><option value="U">U</option><option value="E">E</option></select>
+<div id="corridor-settings">
+<div class="row">
+<div><label for="main-corridor">عرض الممر الرئيسي (م)</label><input id="main-corridor" type="number" min="1.2" step="any" value="1.4"></div>
+<div><label for="service-corridor">عرض ممر الخدمات (م)</label><input id="service-corridor" type="number" min="1.2" step="any" value="1.2"></div>
+</div>
+</div>
 <label>جهة الشارع (واجهة المبنى)</label><select id="st"><option value="S">جنوب</option><option value="N">شمال</option><option value="E">شرق</option><option value="W">غرب</option></select>
 <h3>الدور الأرضي: الغرف من الأمام إلى الخلف</h3>
 <label>الاسم، العدد، العرض، الطول (م)، المكان. اليمين واليسار عند النظر من الشارع نحو البيت.</label>
@@ -64,14 +104,27 @@ svg{max-width:100%;height:auto;background:#fafafa;border:1px solid #ddd}
 <table id="rooms3"></table>
 <button class="s" onclick="addRow('مسبح',1,4,8,'K','O')">+ مسبح</button> <button class="s" onclick="addRow('موقف سيارات',1,2.7,5.5,'F','O')">+ موقف سيارات</button> <button class="s" onclick="addRow('برجولة',1,4,4,'K','O')">+ برجولة</button> <button class="s" onclick="addRow('منطقة شواء',1,3,3,'K','O')">+ شواء</button> <button class="s" onclick="addRow('حديقة',1,6,4,'K','O')">+ حديقة</button>
 <div class="chk"><input type="checkbox" id="dw" checked onchange="go()"><span>إظهار الأبواب والنوافذ</span></div><div class="chk"><input type="checkbox" id="mn" checked onchange="go()"><span>مداخل منفصلة (رجال / نساء / عائلة)</span></div><div class="chk"><input type="checkbox" id="fu" checked onchange="go()"><span>رسم الأثاث والتجهيزات</span></div><div class="chk"><input type="checkbox" id="cl" onchange="go()"><span>تلوين الغرف</span></div><div class="chk"><input type="checkbox" id="lg" checked onchange="go()"><span>إظهار المساحة المدخلة بجانب المرسومة</span></div>
-<button onclick="go()">ارسم المخطط</button> <button class="s" onclick="dl()">تنزيل SVG</button>
+<div id="form-status" class="form-status warn" role="alert"></div>
+<details class="result-details">
+<summary>عرض التفاصيل</summary>
+<div class="detail-body">
+<div id="result-details"></div>
 <div class="note">الدرج: أمام = عند المدخل، يمين/يسار = بجانب الصالة، خلف = خلف. حمام المجلس: المكان = جهته من المجلس. الصالة: خلف = الصالة في الخلف. الأسماء تحدد النوع: "نوم" غرفة نوم، "مجلس" و"معيشة" و"صالة" أدوار الاستقبال تنزل للدور الأرضي.</div>
 </div>
-<div class="out" id="out"></div>
+</details>
+</div>
+<div class="out" id="out" role="region" aria-label="المخطط" tabindex="0"></div>
 </main>
 <script>
 window.addEventListener('load',()=>{document.querySelector('.panel').addEventListener('change',()=>go())});
 const $=id=>document.getElementById(id);
+function showView(view){
+ const main=document.querySelector('main');
+ main.dataset.view=view;
+ for(const button of document.querySelectorAll('.mobile-views button')){
+  button.setAttribute('aria-pressed',String(button.getAttribute('aria-controls')===(view==='settings'?'settings':'out')));
+ }
+}
 function ra(e){const tr=e.closest('tr'),i=tr.querySelectorAll('input');tr.querySelector('.ar2').textContent=(+i[2].value*+i[3].value).toFixed(1).replace(/\.0$/,'')}
 function tgl(cb){const tr=cb.closest('tr');if(tr._sub){tr._sub.remove();tr._sub=null}if(cb.checked)mkSub(tr,tr._ab||[2,2.5,''])}
 function mkSub(tr,ab){const o=[['','تلقائي'],['in','داخل الغرفة'],['R','يمين'],['L','يسار'],['F','أمام'],['K','خلف']].map(x=>`<option value="${x[0]}"${x[0]==(ab[2]||'')?' selected':''}>${x[1]}</option>`).join('');const t=document.createElement('tr');t.className='sub';t.innerHTML=`<td colspan="8" style="padding:2px 4px 6px"><div class="fb" style="display:flex;gap:4px;align-items:center;flex-wrap:wrap"><span>↳ حمام ملحق:</span><input type="number" step="0.1" class="bw" value="${ab[0]}" style="width:52px" title="عرض الحمام"><span>×</span><input type="number" step="0.1" class="bl" value="${ab[1]}" style="width:52px" title="طول الحمام"><span>م، مكانه:</span><select class="bp" style="width:96px">${o}</select></div></td>`;tr.after(t);tr._sub=t}
@@ -177,7 +230,7 @@ function layout(){
   return g});
  let SP=null;
  if(shape==='sequence'){
-  SP=sequenceFloors(fl,halls,stairsRow);
+  SP=sequenceFloors(fl,halls,stairsRow,$('main-corridor').valueAsNumber,$('service-corridor').valueAsNumber);
   warns.push('الممر الرئيسي يصل بين المجالس وصالة المعيشة، وممر الخدمات يبدأ بجانب الدرج ويمتد إلى المطبخ عبر الفاصل الخلفي.');
  }
  if(shape=='spine'&&!narrow&&!$('tw').checked){SP=(function(){
@@ -479,8 +532,7 @@ function shared(a,b){const eps=.06;let res=null;
  if(Math.abs(a.x+a.w-b.x)<eps||Math.abs(b.x+b.w-a.x)<eps){const x=Math.abs(a.x+a.w-b.x)<eps?a.x+a.w:a.x;const lo=Math.max(a.y,b.y),hi=Math.min(a.y+a.h,b.y+b.h);if(hi-lo>.01)res={vert:true,c:x,lo,hi}}
  if(!res&&(Math.abs(a.y+a.h-b.y)<eps||Math.abs(b.y+b.h-a.y)<eps)){const y=Math.abs(a.y+a.h-b.y)<eps?a.y+a.h:a.y;const lo=Math.max(a.x,b.x),hi=Math.min(a.x+a.w,b.x+b.w);if(hi-lo>.01)res={vert:false,c:y,lo,hi}}
  return res}
-function sequenceFloors(levels,halls,stairsRow){
- const passage=1.4,service=1.2;
+function sequenceFloors(levels,halls,stairsRow,passage,service){
  const type=u=>u.unit?u.a.type:u.type;
  const dimensions=(r)=>{
   if(r.rw>0&&r.rl>0)return [r.rw,r.rl];
@@ -690,7 +742,9 @@ function accessFor(f,ground,depth){
  }
  return {entrance,reached,doors,openings};
 }
-function doorSvg(d,S){const mid=Math.min((d.lo+d.hi)/2,d.lo+d.dw/2+.25),h=mid-d.dw/2,e=mid+d.dw/2,r=d.room;let hx,hy,ex,ey,tx,ty;
+const doorOffsets=new Map(),doorHistory=[];
+function doorCenter(d){return d.center??Math.min((d.lo+d.hi)/2,d.lo+d.dw/2+.25)}
+function doorSvg(d,S){const mid=doorCenter(d),h=mid-d.dw/2,e=mid+d.dw/2,r=d.room;let hx,hy,ex,ey,tx,ty;
  if(d.vert){const sg=r.x+r.w/2>d.c?1:-1;hx=d.c;hy=h;ex=d.c;ey=e;tx=d.c+sg*d.dw;ty=h}else{const sg=r.y+r.h/2>d.c?1:-1;hx=h;hy=d.c;ex=e;ey=d.c;tx=h;ty=d.c+sg*d.dw}
  const ax=tx-hx,ay=ty-hy,bx=ex-hx,by=ey-hy,sw=(ax*by-ay*bx)>0?1:0;
  const gap=d.vert?`<line x1="${d.c*S}" y1="${h*S}" x2="${d.c*S}" y2="${e*S}" stroke="#fff" stroke-width="${Math.max(5,.3*S)+1}"/>`:`<line x1="${h*S}" y1="${d.c*S}" x2="${e*S}" y2="${d.c*S}" stroke="#fff" stroke-width="${Math.max(5,.3*S)+1}"/>`;
@@ -781,6 +835,7 @@ function svgFloor(L,f,title,roofMode,opt){opt=opt||{};
  const ox=opt.party=='r'?pad+(L.pw-L.W)*S:opt.party=='l'?pad:pad+(W0-L.W)*S/2,oy=pad+Math.max(0,L.pd-L.D-L.sb)*S;
  const isParty=sd=>opt.party&&((opt.party=='r'&&sd.nx>0&&sd.x1>L.W-.1)||(opt.party=='l'&&sd.nx<0&&sd.x1<.1));
  const all=f.rooms.concat(f.corr),show=$('dw').checked,lg=$('lg').checked,fu=$('fu').checked,col=$('cl').checked;
+ const doorGrips=[];
  const TW=Math.max(5,.3*S),IW=Math.max(1.6,.12*S);
  let s=`<g font-family="Tahoma,Arial"><defs><pattern id="tile" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#fff"/><path d="M0 0H8M0 0V8" stroke="#c9d4dc" stroke-width=".8"/></pattern></defs>`;
  s+=`<rect x="${pad}" y="${pad}" width="${L.pw*S}" height="${L.pd*S}" fill="#f5f8ef" stroke="#7a9" stroke-dasharray="6 4"/>`;
@@ -812,6 +867,16 @@ function svgFloor(L,f,title,roofMode,opt){opt=opt||{};
   (f.voids||[]).forEach(v=>s+=`<rect x="${v.x*S}" y="${v.y*S}" width="${v.w*S}" height="${v.h*S}" fill="#e4efd8" stroke="#8a9" stroke-dasharray="4 3"/><text x="${(v.x+v.w/2)*S}" y="${(v.y+v.h/2)*S+3}" font-size="10" text-anchor="middle" fill="#587">${v.name}</text>`);
   const access=accessFor(f,L.floors[0]===f,L.D);
   const doors=show?access.doors:[];
+  if(f===L.floors[0])for(const d of doors){
+   if(!['majlis','wmajlis'].includes(d.room.type))continue;
+   const key=`${L.shape}:${d.room.type}:${d.room.id}:${d.to.type}:${d.vert}`;
+   const min=d.dw/2+.07,max=d.hi-d.lo-min;
+   if(max-min<.05)continue;
+   if(doorOffsets.has(key))d.center=d.lo+Math.max(min,Math.min(max,doorOffsets.get(key)));
+   const center=doorCenter(d);
+   doorGrips.push({key,min,max,offset:center-d.lo,vert:d.vert,scale:S,name:d.room.type==='majlis'?'باب مجلس الرجال':'باب مجلس النساء',
+    x:ox+(d.vert?d.c:center)*S,y:oy+(d.vert?center:d.c)*S});
+  }
   f.rooms.forEach(r=>{const x=r.x*S,y=r.y*S,ww=r.w*S,hh=r.h*S;
    const fill=col?COL[r.type]:(r.type=='bath'||r.type=='kitchen'?'url(#tile)':r.type=='stairs'?'#f2f2f2':'#fff');
    s+=`<rect x="${x}" y="${y}" width="${ww}" height="${hh}" fill="${fill}" stroke="${INK}" stroke-width="${IW}"/>`;
@@ -860,7 +925,12 @@ function svgFloor(L,f,title,roofMode,opt){opt=opt||{};
  // overall dimensions
  s+=dimLine(0,-30,L.W*S,-30,`${L.W.toFixed(2)} م`);if(opt.dimLeft!==false&&opt.party!='l')s+=dimLine(-30,0,-30,L.D*S,`${L.D.toFixed(2)} م`);
  s+=`</g><text x="${w/2}" y="${h-8}" font-size="12" text-anchor="middle" fill="#333">${title}${roofMode?'':' — مسطح '+L.foot.toFixed(0)+' م²'}</text></g>`;
- return{inner:s,w,h}}
+ const grips=!roofMode&&L.shape==='sequence'&&f===L.floors[0]
+  ?[['ممر المدخل','main-corridor'],['ممر الخدمات','service-corridor']].flatMap(([name,field])=>{
+   const corridor=f.corr.find(r=>r.name===name);
+   return corridor?[{name,field,scale:S,x:ox+(corridor.x+corridor.w)*S,y:oy+(corridor.y+corridor.h/2)*S}]:[];
+  }):[];
+ return{inner:s,w,h,grips,doorGrips}}
 function mirrorFloor(f,W){const m=r=>({...r,x:W-r.x-r.w});return{rooms:f.rooms.map(m),corr:f.corr.map(m),voids:(f.voids||[]).map(m)}}
 function svgPlan(L,fi,title,roofMode){const f=L.floors[fi];if(!L.twin)return svgFloor(L,f,title,roofMode);
  const L2={...L,floors:L.floors.map(q=>mirrorFloor(q,L.W)),roofFloor:L.roofFloor&&mirrorFloor(L.roofFloor,L.W)},f2=L2.floors[fi];
@@ -868,13 +938,133 @@ function svgPlan(L,fi,title,roofMode){const f=L.floors[fi];if(!L.twin)return svg
  const a=svgFloor(X.L,X.f,title+' (فيلا أ)',roofMode,{party:'r',dimLeft:true});
  const b=svgFloor(Y.L,Y.f,title+' (فيلا ب)',roofMode,{party:'l',noArrow:true,dimLeft:false});
  const S=Math.min(26,600/(Math.max(L.pw,L.W)*2)),shift=L.pw*S;
- return{inner:a.inner+`<g transform="translate(${shift},0)">${b.inner}</g>`,w:a.w+shift,h:Math.max(a.h,b.h)}}
+ return{inner:a.inner+`<g transform="translate(${shift},0)">${b.inner}</g>`,w:a.w+shift,h:Math.max(a.h,b.h),grips:a.grips,doorGrips:a.doorGrips}}
 function wrap(g,w,h){return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${g}</svg>`}
+function drawGrips(plan){
+ return plan.grips.map(({name,field,scale,x,y})=>`<g class="corridor-grip" data-field="${field}" data-scale="${scale}" transform="translate(${x},${y})">
+ <title>اسحب لتغيير عرض ${name}</title>
+ <circle r="22" fill="transparent"/><circle r="10" fill="#264653" stroke="#fff" stroke-width="2"/>
+ <text y="4" text-anchor="middle" font-size="13" fill="#fff">↔</text>
+ <text class="grip-width" y="-15" text-anchor="middle" font-size="13" font-weight="bold" fill="#264653" stroke="#fff" stroke-width="3" paint-order="stroke"></text>
+ </g>`).join('');
+}
+function drawDoorGrips(plan){
+ return plan.doorGrips.map(({key,min,max,offset,vert,scale,name,x,y})=>`
+ <g class="door-grip" role="slider" tabindex="0" aria-label="${name}" aria-orientation="${vert?'vertical':'horizontal'}"
+  aria-valuemin="${min}" aria-valuemax="${max}" aria-valuenow="${offset}" data-key="${key}" data-scale="${scale}" transform="translate(${x},${y})">
+  <title>اسحب ${name} على الجدار أو استخدم الأسهم</title>
+  <circle r="16" fill="transparent"/><circle class="door-marker" r="6" fill="#2a9d8f" stroke="#fff" stroke-width="2"/>
+ </g>`).join('');
+}
+function doorGripValue(grip,delta){
+ const value=Number(grip.getAttribute('aria-valuenow'));
+ return Math.min(Number(grip.getAttribute('aria-valuemax')),
+  Math.max(Number(grip.getAttribute('aria-valuemin')),Math.round((value+delta)*100)/100));
+}
+function moveDoor(grip,value,restoreFocus=false){
+ if(Math.abs(value-Number(grip.getAttribute('aria-valuenow')))<.001)return;
+ const key=grip.dataset.key;
+ doorHistory.push({key,previous:doorOffsets.get(key)});
+ doorOffsets.set(key,value);
+ $('undo-door').disabled=false;
+ go();
+ if(restoreFocus)Array.from($('out').querySelectorAll('.door-grip')).find(g=>g.dataset.key===key)?.focus({preventScroll:true});
+}
+function undoDoor(){
+ const last=doorHistory.pop();
+ if(!last)return;
+ if(last.previous===undefined)doorOffsets.delete(last.key);
+ else doorOffsets.set(last.key,last.previous);
+ $('undo-door').disabled=!doorHistory.length;
+ go();
+}
+$('out').addEventListener('keydown',event=>{
+ const grip=event.target.closest('.door-grip');
+ if(!grip)return;
+ const vertical=grip.getAttribute('aria-orientation')==='vertical';
+ const direction=vertical?{ArrowUp:-1,ArrowDown:1}:{ArrowLeft:-1,ArrowRight:1};
+ if(!direction[event.key])return;
+ event.preventDefault();
+ moveDoor(grip,doorGripValue(grip,direction[event.key]*.1),true);
+});
+$('out').addEventListener('pointerdown',event=>{
+ const grip=event.target.closest('.door-grip');
+ if(!grip||!event.isPrimary||event.button!==0)return;
+ const matrix=grip.ownerSVGElement.getScreenCTM().inverse();
+ const axis=grip.getAttribute('aria-orientation')==='vertical'?'y':'x';
+ const position=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix)[axis];
+ const start=position(event),scale=Number(grip.dataset.scale);
+ const initial=Number(grip.getAttribute('aria-valuenow')),transform=grip.getAttribute('transform');
+ let pending=initial;
+ event.preventDefault();
+ grip.focus({preventScroll:true});
+ grip.setPointerCapture(event.pointerId);
+ function move(e){
+  if(e.pointerId!==event.pointerId)return;
+  pending=doorGripValue(grip,(position(e)-start)/scale);
+  const delta=(pending-initial)*scale;
+  grip.setAttribute('transform',transform+` translate(${axis==='x'?delta:0},${axis==='y'?delta:0})`);
+ }
+ function end(e){
+  if(e.pointerId!==event.pointerId)return;
+  grip.removeEventListener('pointermove',move);
+  grip.removeEventListener('pointerup',end);
+  grip.removeEventListener('lostpointercapture',end);
+  grip.setAttribute('transform',transform);
+  if(e.type==='pointerup')moveDoor(grip,pending,true);
+ }
+ grip.addEventListener('pointermove',move);
+ grip.addEventListener('pointerup',end);
+ grip.addEventListener('lostpointercapture',end);
+});
+$('out').addEventListener('pointerdown',event=>{
+ const grip=event.target.closest('.corridor-grip');
+ if(!grip||!event.isPrimary||event.button!==0)return;
+ const svg=grip.ownerSVGElement,matrix=svg.getScreenCTM().inverse();
+ const position=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix).x;
+ const input=$(grip.dataset.field),original=input.valueAsNumber,start=position(event);
+ const scale=Number(grip.dataset.scale),label=grip.querySelector('.grip-width');
+ const transform=grip.getAttribute('transform');
+ let width=original;
+ event.preventDefault();
+ grip.setPointerCapture(event.pointerId);
+ function move(e){
+  if(e.pointerId!==event.pointerId)return;
+  const change=Math.round((position(e)-start)/scale*10)/10;
+  width=Math.max(Number(input.min),Math.round((original+change)*100)/100);
+  grip.setAttribute('transform',transform+` translate(${(width-original)*scale},0)`);
+  label.textContent=`${width} م`;
+ }
+ function end(e){
+  if(e.pointerId!==event.pointerId)return;
+  grip.removeEventListener('pointermove',move);
+  grip.removeEventListener('pointerup',end);
+  grip.removeEventListener('lostpointercapture',end);
+  if(e.type==='pointerup'&&width!==original){
+   input.value=width;
+   go();
+  }else{
+   grip.setAttribute('transform',transform);
+   label.textContent='';
+  }
+ }
+ grip.addEventListener('pointermove',move);
+ grip.addEventListener('pointerup',end);
+ grip.addEventListener('lostpointercapture',end);
+});
 function table(f){let h=`<table class="tb"><tr><th>الغرفة</th><th>المطلوب م</th><th>المدخلة م²</th><th>المرسومة م²</th><th>الأبعاد م</th><th>نسبة الطول:العرض</th><th></th></tr>`;
  f.rooms.slice().sort((a,b)=>a.name.localeCompare(b.name,'ar')).forEach(r=>{h+=`<tr><td>${r.name}</td><td>${r.req||'-'}</td><td>${r.type=='stairs'?'-':r.area}</td><td>${r.drawn.toFixed(1)}</td><td>${Math.max(r.w,r.h).toFixed(1)}×${Math.min(r.w,r.h).toFixed(1)}</td><td>${r.ar.toFixed(1)}:1</td><td class="${(r.bad.length||r.noAccess)?'bad':'ok'}">${(r.bad.length||r.noAccess)?'⚠ '+r.bad.concat(r.noAccess?['لا يوجد مسار داخلي متصل']:[]).join('، '):'✔'}</td></tr>`});return h+'</table>'}
 let exportParts=[];
 function validatePlanInputs(){
  const errors=new Map();
+ if($('shape').value==='sequence'){
+  for(const id of ['main-corridor','service-corridor']){
+   const field=$(id);
+   if(!Number.isFinite(field.valueAsNumber)||field.valueAsNumber<Number(field.min)){
+    errors.set(field,'أدخل عرضاً لا يقل عن 1.2 م.');
+   }
+  }
+ }
  const positive=(field)=>Number.isFinite(field.valueAsNumber)&&field.valueAsNumber>0;
  const plot=$('plot'),width=$('plotW'),setback=$('setback'),coverage=$('cov'),floors=$('floors');
  if(!positive(plot))errors.set(plot,'أدخل مساحة أرض أكبر من صفر.');
@@ -920,21 +1110,21 @@ function validatePlanInputs(){
 }
 function go(){
  exportParts=[];
+ $('corridor-settings').hidden=$('shape').value!=='sequence';
  if(!validatePlanInputs()){
-  $('fsum').textContent='صحّح الحقول المحددة لعرض ملخص الأدوار.';
-  const message=document.createElement('div');
-  message.className='warn';
-  message.setAttribute('role','alert');
-  message.textContent='تعذّر رسم المخطط. صحّح الحقول المحددة وحاول مرة أخرى.';
-  $('out').replaceChildren(message);
-  return;
+  $('form-status').textContent='تعذّر رسم المخطط. صحّح الحقول المحددة وحاول مرة أخرى.';
+  $('result-details').replaceChildren();
+  $('out').replaceChildren();
+  return false;
  }
+ $('form-status').textContent='';
  const L=layout();L.out=outdoor(L);let h='';L.warns.forEach(w=>h+=`<div class="warn">⚠ ${w}</div>`);
- h+=`<div class="card sum">الأرض ${L.P} م² | البصمة التقريبية للدور ${L.foot.toFixed(0)} م² (أبعاد ${L.W.toFixed(1)}×${L.D.toFixed(1)} م) | ${L.F} دور${L.roof?' + سطح':''} | إجمالي البناء التقريبي ${(L.foot*L.F).toFixed(0)} م². الممرات بعرض 1.2 م وتدخل ضمن البصمة، لذلك تختلف المساحة المرسومة قليلًا عن المدخلة (موضح في الجدول تحت كل دور).</div>`;
+ h+=`<div class="card sum">الأرض ${L.P} م² | البصمة التقريبية للدور ${L.foot.toFixed(0)} م² (أبعاد ${L.W.toFixed(1)}×${L.D.toFixed(1)} م) | ${L.F} دور${L.roof?' + سطح':''} | إجمالي البناء التقريبي ${(L.foot*L.F).toFixed(0)} م². الممرات تدخل ضمن البصمة. يوضح جدول كل دور الفرق بين المساحة المدخلة والمرسومة.</div>`;
  L.fan=0;L.nowin=0;
  const names=['الدور الأرضي','الدور الأول','الدور الثاني','الدور الثالث'];exportParts=[];
- L.floors.forEach((f,i)=>{const r=svgPlan(L,i,names[i]);exportParts.push(r);h+=`<div class="card"><h2>${names[i]}</h2>${wrap(r.inner,r.w,r.h)}${table(f)}</div>`});
- if(L.roof){const r=svgPlan(L,0,'دور السطح',true);exportParts.push(r);h+=`<div class="card"><h2>دور السطح</h2>${wrap(r.inner,r.w,r.h)}</div>`}
+ let drawings='';
+ L.floors.forEach((f,i)=>{const r=svgPlan(L,i,names[i]);exportParts.push(r);drawings+=`<div class="card"><h2>${names[i]}</h2>${wrap(r.inner+drawGrips(r)+drawDoorGrips(r),r.w,r.h)}</div>`});
+ if(L.roof){const r=svgPlan(L,0,'دور السطح',true);exportParts.push(r);drawings+=`<div class="card"><h2>دور السطح</h2>${wrap(r.inner,r.w,r.h)}</div>`}
  {let w='';if(L.fan)w+=`<div class="warn">⚠ ${L.fan} حمام بدون جدار خارجي: رُسم له رمز مروحة شفط (دائرة حمراء بعلامة ×). الحمامات تُوضع على جدار مشترك بين غرفتين، ولها نافذة خارجية إن وُجد جدار خارجي.</div>`;if(L.nowin)w+=`<div class="warn">⚠ ${L.nowin} غرفة بدون جدار خارجي يتسع لنافذة (تحتاج تهوية صناعية أو إعادة ترتيب).</div>`;h=h.replace('<div class="card sum">',w+'<div class="card sum">')}
  {const rs=L.floors[0].rooms,all0=L.floors.flatMap(f=>f.rooms),isR=r=>!r.auto&&r.type!='corr';const cnt=all0.filter(isR).length,baths=all0.filter(r=>r.type=='bath').length;
   const pos=r=>{if(!r)return'غير موجود';const fx=(r.x+r.w/2)/L.W,fy=(r.y+r.h/2)/L.D;return (fy<.34?'خلف':fy>.66?'أمام':'وسط')+' / '+(fx<.34?'يسار':fx>.66?'يمين':'وسط')};
@@ -943,10 +1133,22 @@ function go(){
   const okW=L.W<=L.pw-2*(+$('setback').value||0)+.01&&L.D<=L.pd-2*(+$('setback').value||0)+.01;
   h=h.replace('<div class="card sum">',`<div class="card sum" style="border:1px solid #2f7fc1"><b>قائمة التحقق النهائية:</b><br>• حجم المبنى: ${L.W.toFixed(1)}×${L.D.toFixed(1)} م (المسموح داخل الارتدادات ${(L.pw-2*(+$('setback').value||0)).toFixed(1)}×${(L.pd-2*(+$('setback').value||0)).toFixed(1)}) ${okW?'✔':'⚠ أكبر من المسموح'}<br>• عدد الغرف (بدون الممرات): ${cnt} | الحمامات: ${baths}<br>• المطبخ (الدور الأرضي): ${pos(k)} | الدرج: ${pos(st)} | الصالة: ${pos(hl)}<br>• فراغات غير مخصصة: ${gaps.toFixed(0)} م² | غرف مضافة تلقائيًا: ${au}${$('strict').checked&&au==0?' ✔':''}</div><div class="card sum">`)}
  const sumOf=rooms=>{const m=new Map();rooms.forEach(r=>{const b=r.name.replace(/\s*\d+$/,'');const o=m.get(b)||{n:0,a:0};o.n++;o.a+=(r.area||r.drawn||0);m.set(b,o)});let t=0;const parts=[];m.forEach((o,k)=>{t+=o.a;parts.push(k+(o.n>1?' ×'+o.n:'')+' ('+o.a.toFixed(0)+' م²)')});return{txt:parts.join('، ')||'لا شيء',t}};
- let fs='';L.floors.forEach((f,i)=>{const o=sumOf(f.rooms);fs+=`<div class="fb"><b>${names[i]}</b>: ${o.txt}<br><small>المجموع ${o.t.toFixed(0)} م²</small></div>`;h=h.replace(`<h2>${names[i]}</h2>`,`<h2>${names[i]}</h2><div class="fb">${o.txt}، المجموع ${o.t.toFixed(0)} م²</div>`)});
- if(L.roof){const ro=sumOf((L.roofItems||[]).map(i=>({name:i.name,area:i.area})));const t=L.roofB?'غرف الروف المبنية: حوالي 60% من السطح. ':'سطح مفتوح. ';fs+=`<div class="fb"><b>السطح</b>: ${t}${L.roofItems&&L.roofItems.length?'غرف مختارة: '+ro.txt:''}</div>`;h=h.replace('<h2>دور السطح</h2>',`<h2>دور السطح</h2><div class="fb">${t}${L.roofItems&&L.roofItems.length?'غرف مختارة للسطح: '+ro.txt+'، المجموع '+ro.t.toFixed(0)+' م²':''}</div>`)}
- $('fsum').innerHTML=fs;
- $('out').innerHTML=h}
+ L.floors.forEach((f,i)=>{
+  const o=sumOf(f.rooms);
+  h+=`<h3>${names[i]}</h3><div class="fb">${o.txt}<br><small>المجموع ${o.t.toFixed(0)} م²</small></div><div class="detail-table" role="region" aria-label="جدول ${names[i]}" tabindex="0">${table(f)}</div>`;
+ });
+ if(L.roof){
+  const ro=sumOf(L.roofItems||[]);
+  const description=L.roofB?'غرف الروف المبنية: حوالي 60% من السطح. ':'سطح مفتوح. ';
+  h+=`<h3>دور السطح</h3><div class="fb">${description}${L.roofItems?.length?'غرف مختارة: '+ro.txt+'، المجموع '+ro.t.toFixed(0)+' م²':''}</div>`;
+ }
+ $('result-details').innerHTML=h;
+ const output=$('out'),scrollTop=output.scrollTop;
+ output.innerHTML=drawings;
+ output.scrollTop=scrollTop;
+ return true;
+}
+
 function dl(){go();if(!exportParts.length)return;const w=Math.max(...exportParts.map(p=>p.w));let y=0,g='';exportParts.forEach(p=>{g+=`<g transform="translate(${(w-p.w)/2},${y})">${p.inner}</g>`;y+=p.h});
  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${y}" width="${w}" height="${y}"><rect width="${w}" height="${y}" fill="#fff"/>${g}</svg>`;
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));a.download='plan.svg';a.click()}
